@@ -115,6 +115,31 @@ struct libsigscan_internal_scan_state
 	 */
 	size_t buffer_data_size;
 
+	/* The overlap data, which consists of the end of the previous buffer followed by the start of the current buffer
+	 */
+	uint8_t *overlap_data;
+
+	/* The overlap size, which is the size of the largest pattern - 1
+	 */
+	size_t overlap_size;
+
+	/* The size of the data of the previous buffer in the overlap data
+	 */
+	size_t overlap_data_size;
+
+	/* The (data) offset of the data in the overlap data
+	 */
+	off64_t overlap_offset;
+
+	/* The offset of the first data that was not scanned by the (unbounded) scan tree
+	 */
+	off64_t unbounded_offset;
+
+	/* The size of the data for the (unbounded) scan tree, which is smaller than the data size
+	 * if the scan is stopped before all data was provided
+	 */
+	size64_t unbounded_data_size;
+
 	/* The scan results array
 	 */
 	libcdata_array_t *scan_results_array;
@@ -179,6 +204,13 @@ int libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
      const uint8_t *buffer,
      size_t buffer_size,
      size_t buffer_offset,
+     libcerror_error_t **error );
+
+int libsigscan_internal_scan_state_scan_buffer_unbounded(
+     libsigscan_internal_scan_state_t *internal_scan_state,
+     off64_t data_offset,
+     const uint8_t *buffer,
+     size_t buffer_size,
      libcerror_error_t **error );
 
 int libsigscan_internal_scan_state_scan_buffer(
