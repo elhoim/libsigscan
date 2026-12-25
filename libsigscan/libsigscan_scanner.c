@@ -691,6 +691,7 @@ int libsigscan_scanner_scan_buffer(
 {
 	libsigscan_internal_scan_state_t *internal_scan_state = NULL;
 	static char *function                                 = "libsigscan_scanner_scan_buffer";
+	int result                                            = 0;
 
 	if( scanner == NULL )
 	{
@@ -718,12 +719,18 @@ int libsigscan_scanner_scan_buffer(
 
 	/* The buffer contains the data directly after that of the previous call
 	 */
-	if( libsigscan_scan_state_scan_buffer(
-	     scan_state,
-	     internal_scan_state->data_offset + internal_scan_state->buffer_data_size,
-	     buffer,
-	     buffer_size,
-	     error ) != 1 )
+	result = libsigscan_scan_state_scan_buffer(
+	          scan_state,
+	          internal_scan_state->data_offset + internal_scan_state->buffer_data_size,
+	          buffer,
+	          buffer_size,
+	          error );
+
+	/* Ignore a buffer after the end of the data
+	 */
+	if( ( result == -1 )
+	 || ( ( result == 0 )
+	  &&  ( internal_scan_state->data_size == 0 ) ) )
 	{
 		libcerror_error_set(
 		 error,

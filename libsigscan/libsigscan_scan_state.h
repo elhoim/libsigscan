@@ -135,6 +135,11 @@ struct libsigscan_internal_scan_state
 	 */
 	off64_t unbounded_offset;
 
+	/* The size of the data for the (unbounded) scan tree, which is smaller than the data size
+	 * if the scan is stopped before all data was provided
+	 */
+	size64_t unbounded_data_size;
+
 	/* The scan results array
 	 */
 	libcdata_array_t *scan_results_array;

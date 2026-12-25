@@ -3140,13 +3140,16 @@ int sigscan_test_scanner_buffer_boundary(
 	 "abcd",
 	 4 );
 
+	/* The range of the header signature increases the size of the scan buffer to 104 bytes,
+	 * hence the next 2 signatures are stored across the boundaries at offset 416 and 520
+	 */
 	memory_copy(
-	 &( data[ 382 ] ),
+	 &( data[ 414 ] ),
 	 "abcd",
 	 4 );
 
 	memory_copy(
-	 &( data[ 503 ] ),
+	 &( data[ 508 ] ),
 	 "0123456789abcdef",
 	 16 );
 
@@ -3386,6 +3389,264 @@ on_error:
 	return( 0 );
 }
 
+/* Tests scanning buffers with less data than the data size and with a buffer after the end of the data
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_scanner_buffer_data_size(
+     void )
+{
+	uint8_t data[ 200 ];
+
+	size64_t data_sizes[ 2 ]            = { 4096, 200 };
+	size_t scan_buffer_sizes[ 3 ]       = { 64, 100, 32768 };
+
+	libcerror_error_t *error            = NULL;
+	libsigscan_scan_state_t *scan_state = NULL;
+	libsigscan_scanner_t *scanner       = NULL;
+	int number_of_results               = 0;
+	int result                          = 0;
+	int test_index                      = 0;
+
+	/* Initialize test
+	 */
+	memory_set(
+	 data,
+	 0,
+	 200 );
+
+	memory_copy(
+	 &( data[ 196 ] ),
+	 "abcd",
+	 4 );
+
+	for( test_index = 0;
+	     test_index < 6;
+	     test_index++ )
+	{
+		result = libsigscan_scanner_initialize(
+		          &scanner,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scanner_set_scan_buffer_size(
+		          scanner,
+		          scan_buffer_sizes[ test_index / 2 ],
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scanner_add_signature(
+		          scanner,
+		          "small",
+		          5,
+		          0,
+		          (uint8_t *) "abcd",
+		          4,
+		          LIBSIGSCAN_SIGNATURE_FLAG_NO_OFFSET,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scanner_add_signature(
+		          scanner,
+		          "large",
+		          5,
+		          0,
+		          (uint8_t *) "0123456789abcdef",
+		          16,
+		          LIBSIGSCAN_SIGNATURE_FLAG_NO_OFFSET,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scan_state_initialize(
+		          &scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scan_state_set_data_size(
+		          scan_state,
+		          data_sizes[ test_index % 2 ],
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scanner_scan_start(
+		          scanner,
+		          scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test regular cases
+		 */
+		result = libsigscan_scanner_scan_buffer(
+		          scanner,
+		          scan_state,
+		          data,
+		          200,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scanner_scan_buffer(
+		          scanner,
+		          scan_state,
+		          data,
+		          0,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scanner_scan_stop(
+		          scanner,
+		          scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scan_state_get_number_of_results(
+		          scan_state,
+		          &number_of_results,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "number_of_results",
+		 number_of_results,
+		 1 );
+
+		/* Clean up
+		 */
+		result = libsigscan_scan_state_free(
+		          &scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libsigscan_scanner_free(
+		          &scanner,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( scan_state != NULL )
+	{
+		libsigscan_scan_state_free(
+		 &scan_state,
+		 NULL );
+	}
+	if( scanner != NULL )
+	{
+		libsigscan_scanner_free(
+		 &scanner,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -3560,6 +3821,10 @@ int main(
 	SIGSCAN_TEST_RUN(
 	 "sigscan_test_scanner_buffer_boundary",
 	 sigscan_test_scanner_buffer_boundary );
+
+	SIGSCAN_TEST_RUN(
+	 "sigscan_test_scanner_buffer_data_size",
+	 sigscan_test_scanner_buffer_data_size );
 
 	return( EXIT_SUCCESS );
 

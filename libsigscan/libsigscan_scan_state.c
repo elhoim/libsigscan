@@ -651,6 +651,8 @@ int libsigscan_scan_state_start(
 	internal_scan_state->overlap_offset    = 0;
 	internal_scan_state->unbounded_offset  = 0;
 
+	internal_scan_state->unbounded_data_size = internal_scan_state->data_size;
+
 	return( 1 );
 
 on_error:
@@ -673,6 +675,7 @@ int libsigscan_scan_state_stop(
 {
 	libsigscan_internal_scan_state_t *internal_scan_state = NULL;
 	static char *function                                 = "libsigscan_scan_state_stop";
+	size64_t data_size                                    = 0;
 
 	if( scan_state == NULL )
 	{
@@ -698,6 +701,14 @@ int libsigscan_scan_state_stop(
 
 		return( -1 );
 	}
+	data_size = (size64_t) internal_scan_state->data_offset + internal_scan_state->buffer_data_size;
+
+	if( data_size < internal_scan_state->unbounded_data_size )
+	{
+		/* Less data was provided than the data size
+		 */
+		internal_scan_state->unbounded_data_size = data_size;
+	}
 	if( internal_scan_state->buffer_data_size > 0 )
 	{
 		if( libsigscan_internal_scan_state_scan_buffer(
@@ -719,6 +730,32 @@ int libsigscan_scan_state_stop(
 		}
 		internal_scan_state->data_offset     += internal_scan_state->buffer_data_size;
 		internal_scan_state->buffer_data_size = 0;
+	}
+	if( ( internal_scan_state->unbounded_range_size > 0 )
+	 && ( internal_scan_state->overlap_data_size > 0 )
+	 && ( (size64_t) internal_scan_state->unbounded_offset < internal_scan_state->unbounded_data_size ) )
+	{
+		/* Scan the end of the last buffer, which was not followed by another buffer
+		 */
+		if( libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
+		     internal_scan_state,
+		     internal_scan_state->scan_tree,
+		     &( internal_scan_state->active_node ),
+		     internal_scan_state->overlap_offset,
+		     internal_scan_state->overlap_data,
+		     internal_scan_state->overlap_data_size,
+		     0,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GENERIC,
+			 "%s: unable to scan overlap data.",
+			 function );
+
+			return( -1 );
+		}
 	}
 	if( internal_scan_state->buffer != NULL )
 	{
@@ -931,7 +968,7 @@ int libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
 	scan_size = buffer_size;
 
 	if( ( scan_tree->pattern_offsets_mode == LIBSIGSCAN_PATTERN_OFFSET_MODE_UNBOUND )
-	 && ( (size64_t) ( buffer_size - buffer_offset ) < ( internal_scan_state->data_size - data_offset ) ) )
+	 && ( (size64_t) ( buffer_size - buffer_offset ) < ( internal_scan_state->unbounded_data_size - data_offset ) ) )
 	{
 		/* Do not scan offsets at the end of the buffer where the largest pattern does not fit,
 		 * these are scanned together with the start of the next buffer.
