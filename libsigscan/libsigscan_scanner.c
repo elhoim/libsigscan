@@ -1234,6 +1234,12 @@ int libsigscan_scanner_scan_file_io_handle(
 			}
 		}
 	}
+	if( has_footer_range != 0 )
+	{
+		/* The footer range is scanned separately
+		 */
+		( (libsigscan_internal_scan_state_t *) scan_state )->footer_range_size = 0;
+	}
 	if( ( has_header_range != 0 )
 	 || ( has_unbounded_range != 0 ) )
 	{
@@ -1332,6 +1338,11 @@ int libsigscan_scanner_scan_file_io_handle(
 
 			goto on_error;
 		}
+		/* The footer range was already scanned for unbounded signatures
+		 */
+		( (libsigscan_internal_scan_state_t *) scan_state )->footer_range_size    = footer_range_size;
+		( (libsigscan_internal_scan_state_t *) scan_state )->unbounded_range_size = 0;
+
 #if defined( HAVE_DEBUG_OUTPUT )
 		if( libcnotify_verbose != 0 )
 		{
