@@ -431,7 +431,9 @@ int libsigscan_scan_tree_node_scan_buffer(
 		}
 		scan_offset = (off64_t) ( buffer_offset + scan_tree_node->pattern_offset );
 
-		if( (size64_t) scan_offset >= data_size )
+		if( ( (size64_t) scan_offset >= data_size )
+		 || ( ( pattern_offsets_mode == LIBSIGSCAN_PATTERN_OFFSET_MODE_UNBOUND )
+		  &&  ( scan_offset >= (off64_t) buffer_size ) ) )
 		{
 			/* If the pattern offset exceeds the data size
 			 * continue with the default scan object if available.
