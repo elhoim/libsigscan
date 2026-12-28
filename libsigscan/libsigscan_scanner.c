@@ -39,7 +39,7 @@
 /* Creates a scanner
  * Make sure the value scanner is referencing, is set to NULL
  *
- * Currently only supports "bounded" sigatures (signatures with a fixed offset).
+ * Currently only supports "bounded" signatures (signatures with a fixed offset).
  * Unbounded signatures can be set but will be ignored.
  *
  * Returns 1 if successful or -1 on error

@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libsigscan],
-  [20261215],
+  [20261228],
   [https://github.com/libyal/libsigscan/issues])
 
 AC_CONFIG_SRCDIR(

@@ -359,7 +359,7 @@ int libsigscan_scan_tree_get_pattern_offset_by_similarity_weights(
 #endif
 	if( number_of_offsets == 0 )
 	{
-		/* No similarity offset fall back on the occurence weights.
+		/* No similarity offset fall back on the occurrence weights.
 		 */
 		result = libsigscan_scan_tree_get_pattern_offset_by_occurrence_weights(
 		          scan_tree,
