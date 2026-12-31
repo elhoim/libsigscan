@@ -384,10 +384,10 @@ PyObject *pysigscan_scan_result_get_identifier(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libsigscan_scan_result_get_identifier(
-		  pysigscan_scan_result->scan_result,
-		  identifier,
-		  identifier_size,
-		  &error );
+	          pysigscan_scan_result->scan_result,
+	          identifier,
+	          identifier_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -409,9 +409,9 @@ PyObject *pysigscan_scan_result_get_identifier(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 identifier,
-			 (Py_ssize_t) identifier_size - 1,
-			 NULL );
+	                 identifier,
+	                 (Py_ssize_t) identifier_size - 1,
+	                 NULL );
 
 	PyMem_Free(
 	 identifier );

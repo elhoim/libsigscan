@@ -49,6 +49,10 @@ check_PROGRAMS = \
 	sigscan_test_signatures_list \
 	sigscan_test_skip_table \
 	sigscan_test_support \
+	sigscan_test_tools_getopt \
+	sigscan_test_tools_output \
+	sigscan_test_tools_scan_handle \
+	sigscan_test_tools_signal \
 	sigscan_test_weight_group
 
 sigscan_test_byte_value_group_SOURCES = \
@@ -87,6 +91,7 @@ sigscan_test_identifier_LDADD = \
 	@LIBCERROR_LIBADD@
 
 sigscan_test_notify_SOURCES = \
+	sigscan_test_function_hooks.c sigscan_test_function_hooks.h \
 	sigscan_test_libcerror.h \
 	sigscan_test_libsigscan.h \
 	sigscan_test_macros.h \
@@ -110,6 +115,7 @@ sigscan_test_offset_group_LDADD = \
 	@LIBCERROR_LIBADD@
 
 sigscan_test_offsets_list_SOURCES = \
+	sigscan_test_libcdata.h \
 	sigscan_test_libcerror.h \
 	sigscan_test_libsigscan.h \
 	sigscan_test_macros.h \
@@ -118,6 +124,7 @@ sigscan_test_offsets_list_SOURCES = \
 	sigscan_test_unused.h
 
 sigscan_test_offsets_list_LDADD = \
+	@LIBCDATA_LIBADD@ \
 	../libsigscan/libsigscan.la \
 	@LIBCERROR_LIBADD@
 
@@ -224,6 +231,7 @@ sigscan_test_scanner_LDADD = \
 	@LIBCERROR_LIBADD@
 
 sigscan_test_signature_SOURCES = \
+	sigscan_test_libcdata.h \
 	sigscan_test_libcerror.h \
 	sigscan_test_libsigscan.h \
 	sigscan_test_macros.h \
@@ -295,6 +303,59 @@ sigscan_test_support_SOURCES = \
 	sigscan_test_unused.h
 
 sigscan_test_support_LDADD = \
+	../libsigscan/libsigscan.la \
+	@LIBCERROR_LIBADD@
+
+sigscan_test_tools_getopt_SOURCES = \
+	../sigscantools/sigscantools_getopt.c ../sigscantools/sigscantools_getopt.h \
+	sigscan_test_macros.h \
+	sigscan_test_tools_getopt.c \
+	sigscan_test_unused.h
+
+sigscan_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	../libsigscan/libsigscan.la \
+	@LIBCERROR_LIBADD@
+
+sigscan_test_tools_output_SOURCES = \
+	../sigscantools/sigscantools_output.c ../sigscantools/sigscantools_output.h \
+	sigscan_test_function_hooks.c sigscan_test_function_hooks.h \
+	sigscan_test_libcerror.h \
+	sigscan_test_macros.h \
+	sigscan_test_tools_output.c \
+	sigscan_test_unused.h
+
+sigscan_test_tools_output_LDADD = \
+	../libsigscan/libsigscan.la \
+	@LIBCERROR_LIBADD@ \
+	@LIBINTL@
+
+sigscan_test_tools_scan_handle_SOURCES = \
+	../sigscantools/scan_handle.c ../sigscantools/scan_handle.h \
+	sigscan_test_libcerror.h \
+	sigscan_test_libsigscan.h \
+	sigscan_test_macros.h \
+	sigscan_test_memory.c sigscan_test_memory.h \
+	sigscan_test_tools_scan_handle.c \
+	sigscan_test_unused.h
+
+sigscan_test_tools_scan_handle_LDADD = \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	../libsigscan/libsigscan.la \
+	@LIBCERROR_LIBADD@
+
+sigscan_test_tools_signal_SOURCES = \
+	../sigscantools/sigscantools_signal.c ../sigscantools/sigscantools_signal.h \
+	sigscan_test_function_hooks.c sigscan_test_function_hooks.h \
+	sigscan_test_libcerror.h \
+	sigscan_test_macros.h \
+	sigscan_test_tools_signal.c \
+	sigscan_test_unused.h
+
+sigscan_test_tools_signal_LDADD = \
 	../libsigscan/libsigscan.la \
 	@LIBCERROR_LIBADD@
 
@@ -389,6 +450,11 @@ CLEANFILES = \
 	*.exe \
 	*.tmp \
 	notify_stream.log \
+	sigscan_test_tools_getopt.log \
+	sigscan_test_tools_output.log \
+	sigscan_test_tools_scan_handle.bin \
+	sigscan_test_tools_scan_handle.conf \
+	sigscan_test_tools_scan_handle.log \
 	test_inputs_*.at
 
 DISTCLEANFILES = \
