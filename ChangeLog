@@ -8,7 +8,7 @@ TODO:
   - add range to determine size of scan buffer?
 
 * patterns support
-  - is there a pratical need to support signature with patterns that contain pattern gaps?
+  - is there a practical need to support signature with patterns that contain pattern gaps?
 * make sure scan buffer is sufficient large for bounded scan
 * state add relative_from_start, relative_from_end and unbound scan trees and active nodes
 * add memory aligned reads?

@@ -113,7 +113,12 @@ int libsigscan_scan_object_initialize(
 		 "%s: unable to clear scan object.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *scan_object );
+
+		*scan_object = NULL;
+
+		return( -1 );
 	}
 	( *scan_object )->type  = type;
 	( *scan_object )->value = value;

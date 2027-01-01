@@ -111,7 +111,10 @@ int libsigscan_scan_result_initialize(
 		 "%s: unable to clear scan result.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 internal_scan_result );
+
+		return( -1 );
 	}
 	internal_scan_result->offset                     = offset;
 	internal_scan_result->signature                  = signature;

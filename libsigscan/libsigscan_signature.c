@@ -311,7 +311,8 @@ int libsigscan_signature_compare_by_pattern(
 	{
 		smallest_pattern_size = second_signature->pattern_size;
 	}
-/* TODO compare signature_flags */
+	/* TODO compare signature_flags
+	 */
 
 	result = memory_compare(
 	          first_signature->pattern,

@@ -359,7 +359,7 @@ int libsigscan_scan_tree_get_pattern_offset_by_similarity_weights(
 #endif
 	if( number_of_offsets == 0 )
 	{
-		/* No similarity offset fall back on the occurence weights.
+		/* No similarity offset fall back on the occurrence weights.
 		 */
 		result = libsigscan_scan_tree_get_pattern_offset_by_occurrence_weights(
 		          scan_tree,
@@ -1521,7 +1521,7 @@ int libsigscan_scan_tree_build_node(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 	 "%s: invalid byte value group for pattern offset: %" PRIi64 " - invalid signature group: %d - unable to retrieve signature: %d.",
+				 "%s: invalid byte value group for pattern offset: %" PRIi64 " - invalid signature group: %d - unable to retrieve signature: %d.",
 				 function,
 				 pattern_offset,
 				 signature_group_index,
@@ -1641,7 +1641,7 @@ int libsigscan_scan_tree_build_node(
 				 error,
 				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 				 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-			 	 "%s: invalid byte value group for pattern offset: %" PRIi64 " - invalid signature group: %d - unable to retrieve signature: 0.",
+				 "%s: invalid byte value group for pattern offset: %" PRIi64 " - invalid signature group: %d - unable to retrieve signature: 0.",
 				 function,
 				 pattern_offset,
 				 signature_group_index );
@@ -1744,7 +1744,7 @@ int libsigscan_scan_tree_build_node(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-			 "%s: unable to create scan object",
+			 "%s: unable to create scan object.",
 			 function );
 
 			goto on_error;
@@ -1896,7 +1896,7 @@ int libsigscan_scan_tree_build_node(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-			 "%s: unable to create scan object",
+			 "%s: unable to create scan object.",
 			 function );
 
 			goto on_error;

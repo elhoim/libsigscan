@@ -207,6 +207,15 @@ void sigscantools_getopt_wrapped_fprint(
 	{
 		return;
 	}
+	if( maximum_line_length <= 0 )
+	{
+		return;
+	}
+	if( ( start_line_index < 0 )
+	 || ( start_line_index >= maximum_line_length ) )
+	{
+		return;
+	}
 	if( text == NULL )
 	{
 		return;
@@ -280,16 +289,16 @@ void sigscantools_getopt_usage_fprint(
       const sigscantools_option_t *options,
       int number_of_options )
 {
-	const sigscantools_option_t *option   = NULL;
-	size_t description_length          = 0;
-	size_t largest_string_length       = 0;
-	size_t line_length                 = 0;
-	size_t maximum_line_length         = 80;
-	size_t prefix_length               = 0;
-	size_t string_length               = 0;
-	int number_of_options_without_name = 0;
-	int option_index                   = 0;
-	int print_count                    = 0;
+	const sigscantools_option_t *option = NULL;
+	size_t description_length           = 0;
+	size_t largest_string_length        = 0;
+	size_t line_length                  = 0;
+	size_t maximum_line_length          = 80;
+	size_t prefix_length                = 0;
+	size_t string_length                = 0;
+	int number_of_options_without_name  = 0;
+	int option_index                    = 0;
+	int print_count                     = 0;
 
 	if( stream == NULL )
 	{
@@ -516,6 +525,7 @@ void sigscantools_getopt_usage_fprint(
 }
 
 /* Determines the getopt options string
+ * Returns 1 if successful or -1 on error
  */
 int sigscantools_getopt_get_options_string(
      const sigscantools_option_t *options,
@@ -524,8 +534,8 @@ int sigscantools_getopt_get_options_string(
      size_t options_string_size )
 {
 	const sigscantools_option_t *option = NULL;
-	size_t options_string_index      = 0;
-	int option_index                 = 0;
+	size_t options_string_index         = 0;
+	int option_index                    = 0;
 
 	if( options == NULL )
 	{

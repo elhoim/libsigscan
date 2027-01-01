@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #endif
 
+#include "sigscan_test_libcdata.h"
 #include "sigscan_test_libcerror.h"
 #include "sigscan_test_libsigscan.h"
 #include "sigscan_test_macros.h"
@@ -360,7 +361,8 @@ int sigscan_test_signature_clone_by_reference(
 	 "error",
 	 error );
 
-/* TODO: move handling clones into the signature code */
+	/* TODO: move handling clones into the signature code
+	 */
 	result = libsigscan_signature_free_reference_clone(
 	          &destination_signature,
 	          &error );
@@ -465,7 +467,8 @@ on_error:
 	}
 	if( destination_signature != NULL )
 	{
-/* TODO: move handling clones into the signature code */
+		/* TODO: move handling clones into the signature code
+		 */
 		libsigscan_signature_free_reference_clone(
 		 &destination_signature,
 		 NULL );
@@ -474,6 +477,282 @@ on_error:
 	{
 		libsigscan_signature_free(
 		 &source_signature,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libsigscan_signature_compare_by_pattern function
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_signature_compare_by_pattern(
+     void )
+{
+	libcerror_error_t *error                 = NULL;
+	libsigscan_signature_t *empty_signature  = NULL;
+	libsigscan_signature_t *first_signature  = NULL;
+	libsigscan_signature_t *second_signature = NULL;
+	int result                               = 0;
+
+	/* Initialize test
+	 */
+	result = libsigscan_signature_initialize(
+	          &first_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libsigscan_signature_set(
+	          first_signature,
+	          "sig1",
+	          4,
+	          0,
+	          (uint8_t *) "ABCD",
+	          4,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libsigscan_signature_initialize(
+	          &second_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libsigscan_signature_set(
+	          second_signature,
+	          "sig2",
+	          4,
+	          0,
+	          (uint8_t *) "ABCD",
+	          4,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libsigscan_signature_initialize(
+	          &empty_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test equal
+	 */
+	result = libsigscan_signature_compare_by_pattern(
+	          first_signature,
+	          second_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_EQUAL );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test pattern_offset less / greater
+	 */
+	second_signature->pattern_offset = 4;
+
+	result = libsigscan_signature_compare_by_pattern(
+	          first_signature,
+	          second_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_LESS );
+
+	result = libsigscan_signature_compare_by_pattern(
+	          second_signature,
+	          first_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_GREATER );
+
+	second_signature->pattern_offset = 0;
+
+	/* Test pattern bytes less / greater
+	 */
+	second_signature->pattern[ 0 ] = 'B';
+
+	result = libsigscan_signature_compare_by_pattern(
+	          first_signature,
+	          second_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_LESS );
+
+	result = libsigscan_signature_compare_by_pattern(
+	          second_signature,
+	          first_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_GREATER );
+
+	second_signature->pattern[ 0 ] = 'A';
+
+	/* Test pattern_size less / greater
+	 */
+	second_signature->pattern_size = 3;
+
+	result = libsigscan_signature_compare_by_pattern(
+	          second_signature,
+	          first_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_LESS );
+
+	result = libsigscan_signature_compare_by_pattern(
+	          first_signature,
+	          second_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_GREATER );
+
+	second_signature->pattern_size = 4;
+
+	/* Test error cases
+	 */
+	result = libsigscan_signature_compare_by_pattern(
+	          NULL,
+	          second_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_signature_compare_by_pattern(
+	          empty_signature,
+	          second_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_signature_compare_by_pattern(
+	          first_signature,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_signature_compare_by_pattern(
+	          first_signature,
+	          empty_signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	libsigscan_signature_free(
+	 &empty_signature,
+	 NULL );
+	libsigscan_signature_free(
+	 &second_signature,
+	 NULL );
+	libsigscan_signature_free(
+	 &first_signature,
+	 NULL );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( empty_signature != NULL )
+	{
+		libsigscan_signature_free(
+		 &empty_signature,
+		 NULL );
+	}
+	if( second_signature != NULL )
+	{
+		libsigscan_signature_free(
+		 &second_signature,
+		 NULL );
+	}
+	if( first_signature != NULL )
+	{
+		libsigscan_signature_free(
+		 &first_signature,
 		 NULL );
 	}
 	return( 0 );
@@ -1171,7 +1450,9 @@ int main(
 	 "libsigscan_signature_clone_by_reference",
 	 sigscan_test_signature_clone_by_reference );
 
-	/* TODO add tests for libsigscan_signature_compare_by_pattern */
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_signature_compare_by_pattern",
+	 sigscan_test_signature_compare_by_pattern );
 
 	SIGSCAN_TEST_RUN(
 	 "libsigscan_signature_set",

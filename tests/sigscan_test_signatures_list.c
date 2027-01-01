@@ -151,11 +151,60 @@ int sigscan_test_signatures_list_remove_signature(
 	 "error",
 	 error );
 
+	/* Test removing a signature not present in list (walks next element)
+	 */
+	result = libsigscan_signatures_list_remove_signature(
+	          signatures_list,
+	          (libsigscan_signature_t *) 0x12345678UL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test error cases
 	 */
 	result = libsigscan_signatures_list_remove_signature(
 	          NULL,
 	          signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test list element with NULL value
+	 */
+	result = libcdata_list_append_value(
+	          signatures_list,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_signatures_list_remove_signature(
+	          signatures_list,
+	          (libsigscan_signature_t *) 0x12345678UL,
 	          &error );
 
 	SIGSCAN_TEST_ASSERT_EQUAL_INT(
@@ -263,6 +312,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
+#endif
 }
 

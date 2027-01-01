@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "sigscan_test_function_hooks.h"
 #include "sigscan_test_libcerror.h"
 #include "sigscan_test_libsigscan.h"
 #include "sigscan_test_macros.h"
@@ -70,9 +71,60 @@ int sigscan_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( SIGSCAN_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_set failure */
+	result = libsigscan_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	sigscan_test_fclose_attempts_before_fail = 0;
+
+	result = libsigscan_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( sigscan_test_fclose_attempts_before_fail != -1 )
+	{
+		sigscan_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libsigscan_notify_stream_close(
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( SIGSCAN_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -175,9 +227,59 @@ int sigscan_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( SIGSCAN_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-/* TODO test libcnotify_stream_close failure */
+	result = libsigscan_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	sigscan_test_fclose_attempts_before_fail = 0;
+
+	result = libsigscan_notify_stream_close(
+	          &error );
+
+	if( sigscan_test_fclose_attempts_before_fail != -1 )
+	{
+		sigscan_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
+	 */
+	result = libsigscan_notify_stream_close(
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( SIGSCAN_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 

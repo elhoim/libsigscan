@@ -81,6 +81,46 @@ AT_TEST_HELPER_FN(
   return $STATUS
   ])
 
+dnl Runs sigscan with the given options and checks only the exit status
+dnl Arguments:
+dnl   options
+dnl   expected exit status
+dnl   test_inputs
+m4_define([RUN_TEST_SIGSCAN_ONLY_STATUS],
+  [m4_foreach_w(
+    [test_input],
+    [$3],
+    [m4_define([test_file], [_strip(get_test_input_value([test_input], 3))])
+
+    m4_define([sanitized_test_file],
+      [m4_translit([test_file], [[],[],[]"'`\], [______])])
+
+    m4_ifblank(
+      $1,
+      [m4_define(
+        [test_description],
+        [sigscan with input: 'sanitized_test_file' and exit status: $2])],
+      [m4_define(
+        [test_description],
+        [sigscan with options: $1 and input: 'sanitized_test_file' and exit status: $2])])
+
+    AT_SETUP(test_description)
+
+    AT_SKIP_IF(
+      [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+    CONFIG_FILE=`ath_fn_resolve_test_file "$abs_top_srcdir/etc/sigscan.conf"`
+    TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/input/test_file"`
+
+    AT_CHECK(
+      [ath_fn_run_sigscantools_binary sigscan $1 -c "${CONFIG_FILE}" "${TEST_FILE}"],
+      [$2],
+      [ignore],
+      [ignore])
+
+    AT_CLEANUP])
+  ])
+
 dnl Runs sigscan and compares stdout against a reference
 dnl Arguments:
 dnl   test_profile
@@ -154,7 +194,72 @@ m4_define([AT_SETUP],
 
 SETUP_HELPER_FUNCTIONS
 
+RUN_TEST_BINARIES(
+  [SKIP_TOOLS_TESTS],
+  [tools_getopt tools_output tools_scan_handle tools_signal])
+
 RUN_TEST_SIGSCAN_AND_COMPARE_STDOUT(
   [sigscan],
   [],
   test_inputs_sigscan)
+
+RUN_TEST_SIGSCAN_ONLY_STATUS(
+  [-h],
+  [0],
+  test_inputs_sigscan)
+
+RUN_TEST_SIGSCAN_ONLY_STATUS(
+  [-V],
+  [0],
+  test_inputs_sigscan)
+
+RUN_TEST_SIGSCAN_ONLY_STATUS(
+  [-v],
+  [0],
+  test_inputs_sigscan)
+
+RUN_TEST_SIGSCAN_ONLY_STATUS(
+  [-Z],
+  [1],
+  test_inputs_sigscan)
+
+AT_SETUP([sigscan without input])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_sigscantools_binary sigscan],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([sigscan with missing config file])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_sigscantools_binary sigscan -c nonexistent_sigscan.conf nonexistent_input.bin],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([sigscan with missing input file])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+CONFIG_FILE=`ath_fn_resolve_test_file "$abs_top_srcdir/etc/sigscan.conf"`
+
+AT_CHECK(
+  [ath_fn_run_sigscantools_binary sigscan -c "${CONFIG_FILE}" nonexistent_input.bin],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
