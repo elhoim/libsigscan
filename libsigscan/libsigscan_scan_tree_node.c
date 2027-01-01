@@ -631,6 +631,50 @@ int libsigscan_scan_tree_node_scan_buffer(
 						safe_scan_object = scan_tree_node->default_scan_object;
 						result           = 1;
 					}
+					else if( scan_object_type == LIBSIGSCAN_SCAN_OBJECT_TYPE_SIGNATURE )
+					{
+						if( libsigscan_scan_object_get_value(
+						     scan_tree_node->default_scan_object,
+						     (intptr_t **) &signature,
+						     error ) != 1 )
+						{
+							libcerror_error_set(
+							 error,
+							 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+							 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+							 "%s: unable to retrieve default scan object value.",
+							 function );
+
+							return( -1 );
+						}
+						result = libsigscan_signature_scan_buffer(
+						          signature,
+						          pattern_offsets_mode,
+						          data_offset,
+						          data_size,
+						          buffer,
+						          buffer_size,
+						          buffer_offset,
+						          error );
+
+						if( result == -1 )
+						{
+							libcerror_error_set(
+							 error,
+							 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+							 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
+							 "%s: unable to scan buffer with default signature.",
+							 function );
+
+							return( -1 );
+						}
+						else if( result != 0 )
+						{
+							safe_scan_object = scan_tree_node->default_scan_object;
+
+							break;
+						}
+					}
 				}
 			}
 #if defined( HAVE_DEBUG_OUTPUT )
