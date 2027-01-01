@@ -30,16 +30,16 @@
 #include "libsigscan_libcdata.h"
 #include "libsigscan_libcerror.h"
 #include "libsigscan_libcnotify.h"
-#include "libsigscan_scanner.h"
 #include "libsigscan_scan_state.h"
 #include "libsigscan_scan_tree.h"
+#include "libsigscan_scanner.h"
 #include "libsigscan_signature.h"
 #include "libsigscan_types.h"
 
 /* Creates a scanner
  * Make sure the value scanner is referencing, is set to NULL
  *
- * Currently only supports "bounded" sigatures (signatures with a fixed offset).
+ * Currently only supports "bounded" signatures (signatures with a fixed offset).
  * Unbounded signatures can be set but will be ignored.
  *
  * Returns 1 if successful or -1 on error
@@ -1287,10 +1287,10 @@ int libsigscan_scanner_scan_file_io_handle(
 				read_size = buffer_size;
 			}
 			read_count = libbfio_handle_read_buffer(
-				      file_io_handle,
-				      buffer,
-				      read_size,
-				      error );
+			              file_io_handle,
+			              buffer,
+			              read_size,
+			              error );
 
 			if( read_count != (ssize_t) read_size )
 			{
@@ -1383,10 +1383,10 @@ int libsigscan_scanner_scan_file_io_handle(
 				read_size = buffer_size;
 			}
 			read_count = libbfio_handle_read_buffer(
-				      file_io_handle,
-				      buffer,
-				      read_size,
-				      error );
+			              file_io_handle,
+			              buffer,
+			              read_size,
+			              error );
 
 			if( read_count != (ssize_t) read_size )
 			{
@@ -1456,7 +1456,8 @@ int libsigscan_scanner_scan_file_io_handle(
 	return( 1 );
 
 on_error:
-/* TODO set scan state to error ? */
+	/* TODO set scan state to error ?
+	 */
 	if( buffer != NULL )
 	{
 		memory_free(

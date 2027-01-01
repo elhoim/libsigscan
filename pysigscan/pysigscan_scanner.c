@@ -32,8 +32,8 @@
 #include "pysigscan_libcerror.h"
 #include "pysigscan_libsigscan.h"
 #include "pysigscan_python.h"
-#include "pysigscan_scanner.h"
 #include "pysigscan_scan_state.h"
+#include "pysigscan_scanner.h"
 #include "pysigscan_unused.h"
 
 #if !defined( LIBSIGSCAN_HAVE_BFIO )
@@ -524,7 +524,7 @@ PyObject *pysigscan_scanner_add_signature(
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type unicode.",
 		 function );
 
@@ -563,12 +563,12 @@ PyObject *pysigscan_scanner_add_signature(
 
 		result = libsigscan_scanner_add_signature(
 		          pysigscan_scanner->scanner,
-	                  identifier,
-	                  identifier_size,
-	                  pattern_offset,
-	                  (uint8_t *) pattern,
-	                  pattern_size,
-	                  (uint32_t) signature_flags,
+		          identifier,
+		          identifier_size,
+		          pattern_offset,
+		          (uint8_t *) pattern,
+		          pattern_size,
+		          (uint32_t) signature_flags,
 		          &error );
 
 		Py_END_ALLOW_THREADS
@@ -598,17 +598,17 @@ PyObject *pysigscan_scanner_add_signature(
 
 #if PY_MAJOR_VERSION >= 3
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyBytes_Type );
+	          string_object,
+	          (PyObject *) &PyBytes_Type );
 #else
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyString_Type );
+	          string_object,
+	          (PyObject *) &PyString_Type );
 #endif
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type string.",
 		 function );
 
@@ -635,12 +635,12 @@ PyObject *pysigscan_scanner_add_signature(
 
 		result = libsigscan_scanner_add_signature(
 		          pysigscan_scanner->scanner,
-	                  identifier,
-	                  identifier_size,
-	                  pattern_offset,
-	                  (uint8_t *) pattern,
-	                  pattern_size,
-	                  (uint32_t) signature_flags,
+		          identifier,
+		          identifier_size,
+		          pattern_offset,
+		          (uint8_t *) pattern,
+		          pattern_size,
+		          (uint32_t) signature_flags,
 		          &error );
 
 		Py_END_ALLOW_THREADS
@@ -713,7 +713,7 @@ PyObject *pysigscan_scanner_scan_start(
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if state object is of type pysigscan_scan_state.",
 		 function );
 
@@ -800,7 +800,7 @@ PyObject *pysigscan_scanner_scan_stop(
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if state object is of type pysigscan_scan_state.",
 		 function );
 
@@ -820,9 +820,9 @@ PyObject *pysigscan_scanner_scan_stop(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libsigscan_scanner_scan_stop(
-		  pysigscan_scanner->scanner,
-		  pysigscan_scan_state->scan_state,
-		  &error );
+	          pysigscan_scanner->scanner,
+	          pysigscan_scan_state->scan_state,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -891,7 +891,7 @@ PyObject *pysigscan_scanner_scan_buffer(
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if state object is of type pysigscan_scan_state.",
 		 function );
 
@@ -910,16 +910,16 @@ PyObject *pysigscan_scanner_scan_buffer(
 
 #if PY_MAJOR_VERSION >= 3
 	buffer = PyBytes_AsString(
-		  string_object );
+	          string_object );
 
 	buffer_size = PyBytes_Size(
-		       string_object );
+	               string_object );
 #else
 	buffer = PyString_AsString(
-		  string_object );
+	          string_object );
 
 	buffer_size = PyString_Size(
-		       string_object );
+	               string_object );
 #endif
 	if( ( buffer_size < 0 )
 	 || ( buffer_size > (Py_ssize_t) SSIZE_MAX ) )
@@ -934,11 +934,11 @@ PyObject *pysigscan_scanner_scan_buffer(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libsigscan_scanner_scan_buffer(
-		  pysigscan_scanner->scanner,
-		  pysigscan_scan_state->scan_state,
-		  (uint8_t *) buffer,
-		  buffer_size,
-		  &error );
+	          pysigscan_scanner->scanner,
+	          pysigscan_scan_state->scan_state,
+	          (uint8_t *) buffer,
+	          buffer_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -1017,7 +1017,7 @@ PyObject *pysigscan_scanner_scan_file(
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if state object is of type pysigscan_scan_state.",
 		 function );
 
@@ -1043,7 +1043,7 @@ PyObject *pysigscan_scanner_scan_file(
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type unicode.",
 		 function );
 
@@ -1068,7 +1068,7 @@ PyObject *pysigscan_scanner_scan_file(
 		result = libsigscan_scanner_scan_file_wide(
 		          pysigscan_scanner->scanner,
 		          pysigscan_scan_state->scan_state,
-	                  filename_wide,
+		          filename_wide,
 		          &error );
 
 		Py_END_ALLOW_THREADS
@@ -1092,24 +1092,25 @@ PyObject *pysigscan_scanner_scan_file(
 		}
 #if PY_MAJOR_VERSION >= 3
 		filename_narrow = PyBytes_AsString(
-				   utf8_string_object );
+		                   utf8_string_object );
 #else
 		filename_narrow = PyString_AsString(
-				   utf8_string_object );
+		                   utf8_string_object );
 #endif
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libsigscan_scanner_scan_file(
 		          pysigscan_scanner->scanner,
 		          pysigscan_scan_state->scan_state,
-	                  filename_narrow,
+		          filename_narrow,
 		          &error );
 
 		Py_END_ALLOW_THREADS
 
 		Py_DecRef(
 		 utf8_string_object );
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 		if( result != 1 )
 		{
 			pysigscan_error_raise(
@@ -1132,17 +1133,17 @@ PyObject *pysigscan_scanner_scan_file(
 
 #if PY_MAJOR_VERSION >= 3
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyBytes_Type );
+	          string_object,
+	          (PyObject *) &PyBytes_Type );
 #else
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyString_Type );
+	          string_object,
+	          (PyObject *) &PyString_Type );
 #endif
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type string.",
 		 function );
 
@@ -1154,17 +1155,17 @@ PyObject *pysigscan_scanner_scan_file(
 
 #if PY_MAJOR_VERSION >= 3
 		filename_narrow = PyBytes_AsString(
-				   string_object );
+		                   string_object );
 #else
 		filename_narrow = PyString_AsString(
-				   string_object );
+		                   string_object );
 #endif
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libsigscan_scanner_scan_file(
 		          pysigscan_scanner->scanner,
 		          pysigscan_scan_state->scan_state,
-	                  filename_narrow,
+		          filename_narrow,
 		          &error );
 
 		Py_END_ALLOW_THREADS
@@ -1240,7 +1241,7 @@ PyObject *pysigscan_scanner_scan_file_object(
 	if( result == -1 )
 	{
 		pysigscan_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if state object is of type pysigscan_scan_state.",
 		 function );
 

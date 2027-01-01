@@ -1735,7 +1735,7 @@ int sigscan_test_scan_state_scan_buffer(
 	     chunk_index++ )
 	{
 		chunk = (uint8_t *) memory_allocate(
-		        sizeof( uint8_t ) * chunk_sizes[ chunk_index ] );
+		                     sizeof( uint8_t ) * chunk_sizes[ chunk_index ] );
 
 		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
 		 "chunk",
@@ -1926,7 +1926,7 @@ int sigscan_test_scan_state_scan_buffer(
 	/* Scan a chunk that ends with the beginning of the signature
 	 */
 	chunk = (uint8_t *) memory_allocate(
-	        sizeof( uint8_t ) * 60 );
+	                     sizeof( uint8_t ) * 60 );
 
 	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
 	 "chunk",
@@ -1974,7 +1974,7 @@ int sigscan_test_scan_state_scan_buffer(
 	/* Scan a chunk that starts with the end of the signature
 	 */
 	chunk = (uint8_t *) memory_allocate(
-	        sizeof( uint8_t ) * 64 );
+	                     sizeof( uint8_t ) * 64 );
 
 	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
 	 "chunk",
@@ -2022,7 +2022,7 @@ int sigscan_test_scan_state_scan_buffer(
 	/* Scan a chunk that contains the signature
 	 */
 	chunk = (uint8_t *) memory_allocate(
-	        sizeof( uint8_t ) * 64 );
+	                     sizeof( uint8_t ) * 64 );
 
 	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
 	 "chunk",

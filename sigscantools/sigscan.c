@@ -249,7 +249,8 @@ int main( int argc, char * const argv[] )
 	libsigscan_notify_set_verbose(
 	 verbose );
 
-/* TODO check if option_configuration_file exists */
+	/* TODO check if option_configuration_file exists
+	 */
 
 	if( scan_handle_initialize(
 	     &sigscan_scan_handle,

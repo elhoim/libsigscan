@@ -376,9 +376,9 @@ int libsigscan_signature_table_fill(
 			     pattern_index++ )
 			{
 				result = libsigscan_offsets_list_has_offset(
-					  offsets_ignore_list,
-					  pattern_offset,
-					  error );
+				          offsets_ignore_list,
+				          pattern_offset,
+				          error );
 
 				if( result == -1 )
 				{

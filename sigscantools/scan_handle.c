@@ -292,8 +292,6 @@ int scan_handle_copy_string_to_offset(
 
 			return( -1 );
 		}
-		*offset *= 10;
-
 		if( ( string[ string_index ] >= '0' )
 		 && ( string[ string_index ] <= '9' ) )
 		{
@@ -305,13 +303,25 @@ int scan_handle_copy_string_to_offset(
 			 error,
 			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 			 LIBCERROR_RUNTIME_ERROR_UNSUPPORTED_VALUE,
-			 "%s: unsupported character value: %" PRIc_SYSTEM " at index: %d.",
+			 "%s: unsupported character value: %c at index: %" PRIzu ".",
 			 function,
-			 string[ string_index ],
+			 (char) string[ string_index ],
 			 string_index );
 
 			return( -1 );
 		}
+		if( *offset > ( ( (off64_t) INT64_MAX - byte_value ) / 10 ) )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+			 "%s: invalid offset value exceeds maximum.",
+			 function );
+
+			return( -1 );
+		}
+		*offset *= 10;
 		*offset += byte_value;
 
 		string_index++;
@@ -394,7 +404,7 @@ int scan_handle_copy_string_to_pattern(
 		 "%s: unable to create pattern.",
 		 function );
 
-		 goto on_error;
+		goto on_error;
 	}
 	while( string_index < ( string_size - 1 ) )
 	{
@@ -574,7 +584,7 @@ int scan_handle_read_signature_definitions(
 		 "%s: unable to create buffer.",
 		 function );
 
-		 goto on_error;
+		goto on_error;
 	}
 	if( libcfile_file_initialize(
 	     &file,
@@ -804,13 +814,12 @@ int scan_handle_read_signature_definitions(
 			}
 			pattern_string_size = line_offset - pattern_string_size + 1;
 
-/* TODO ignore trailing whitespace */
-
-/* TODO check for trailing data */
-
-			identifier[ identifier_size - 1 ]                       = 0;
-			pattern_offset_string[ pattern_offset_string_size - 1 ] = 0;
-			pattern_string[ pattern_string_size - 1 ]               = 0;
+			/* TODO ignore trailing whitespace
+			 */
+			/* TODO check for trailing data
+			 */
+			identifier[ identifier_size - 1 ]         = 0;
+			pattern_string[ pattern_string_size - 1 ] = 0;
 
 			if( pattern_offset_string_size == 0 )
 			{
@@ -819,6 +828,7 @@ int scan_handle_read_signature_definitions(
 			}
 			else
 			{
+				pattern_offset_string[ pattern_offset_string_size - 1 ] = 0;
 				if( scan_handle_copy_string_to_offset(
 				     pattern_offset_string,
 				     pattern_offset_string_size,
@@ -1137,10 +1147,10 @@ int scan_handle_scan_results_fprint(
 					 error,
 					 LIBCERROR_ERROR_DOMAIN_MEMORY,
 					 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-					 "%s: unable to create scan handle.",
+					 "%s: unable to create identifier.",
 					 function );
 
-					 goto on_error;
+					goto on_error;
 				}
 				if( libsigscan_scan_result_get_identifier(
 				     scan_result,

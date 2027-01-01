@@ -84,7 +84,12 @@ int libsigscan_identifier_initialize(
 		 "%s: unable to clear identifier.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *identifier );
+
+		*identifier = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 
