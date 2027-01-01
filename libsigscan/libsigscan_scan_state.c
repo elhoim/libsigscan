@@ -1239,10 +1239,8 @@ int libsigscan_internal_scan_state_scan_buffer(
 #endif
 		/* Check if the current data range overlaps with the footer range
 		 */
-		if( ( ( range_start_offset >= (off64_t) internal_scan_state->footer_range_start )
-		  && ( range_start_offset <= (off64_t) internal_scan_state->footer_range_end ) )
-		 ||  ( ( range_end_offset >= (off64_t) internal_scan_state->footer_range_start )
-		  && ( range_end_offset <= (off64_t) internal_scan_state->footer_range_end ) ) )
+		if( ( range_start_offset < (off64_t) internal_scan_state->footer_range_end )
+		 && ( range_end_offset > (off64_t) internal_scan_state->footer_range_start ) )
 		{
 			range_offset = buffer_offset;
 			range_size   = buffer_size;
