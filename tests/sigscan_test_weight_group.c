@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -36,6 +37,89 @@
 #include "../libsigscan/libsigscan_weight_group.h"
 
 #if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
+
+/* Tests the libsigscan_weight_free function
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_weight_free(
+     void )
+{
+	libcerror_error_t *error = NULL;
+	int *weight              = NULL;
+	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libsigscan_weight_free(
+	          &weight,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	weight = (int *) memory_allocate(
+	                  sizeof( int ) );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "weight",
+	 weight );
+
+	result = libsigscan_weight_free(
+	          &weight,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "weight",
+	 weight );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libsigscan_weight_free(
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( weight != NULL )
+	{
+		memory_free(
+		 weight );
+	}
+	return( 0 );
+}
 
 /* Tests the libsigscan_weight_group_initialize function
  * Returns 1 if successful or 0 if not
@@ -776,6 +860,10 @@ int main(
 #if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
 
 	SIGSCAN_TEST_RUN(
+	 "libsigscan_weight_free",
+	 sigscan_test_weight_free );
+
+	SIGSCAN_TEST_RUN(
 	 "libsigscan_weight_group_initialize",
 	 sigscan_test_weight_group_initialize );
 
@@ -808,6 +896,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
+#endif
 }
 

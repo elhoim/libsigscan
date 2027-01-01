@@ -212,7 +212,7 @@ int libsigscan_signature_group_compare(
 	return( LIBCDATA_COMPARE_EQUAL );
 }
 
-/* Retrieves the byte vlaue
+/* Retrieves the byte value
  * Returns 1 if successful or -1 on error
  */
 int libsigscan_signature_group_get_byte_value(

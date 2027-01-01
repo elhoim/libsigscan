@@ -159,6 +159,10 @@ stamp-h[1-9]
 /tests/sigscan_test_signatures_list
 /tests/sigscan_test_skip_table
 /tests/sigscan_test_support
+/tests/sigscan_test_tools_getopt
+/tests/sigscan_test_tools_output
+/tests/sigscan_test_tools_scan_handle
+/tests/sigscan_test_tools_signal
 /tests/sigscan_test_weight_group
 /tests/test_inputs_*.at
 /tests/test_library

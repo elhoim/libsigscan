@@ -60,7 +60,7 @@ struct libsigscan_internal_scanner
 	 */
 	libsigscan_scan_tree_t *scan_tree;
 
-	/* Value to indicate if abort was signalled
+	/* Value to indicate if abort was signaled
 	 */
 	int abort;
 };

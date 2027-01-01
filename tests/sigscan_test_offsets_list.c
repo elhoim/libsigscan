@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #endif
 
+#include "sigscan_test_libcdata.h"
 #include "sigscan_test_libcerror.h"
 #include "sigscan_test_libsigscan.h"
 #include "sigscan_test_macros.h"
@@ -45,7 +46,47 @@ int sigscan_test_offset_free(
      void )
 {
 	libcerror_error_t *error = NULL;
+	off64_t *offset          = NULL;
 	int result               = 0;
+
+	/* Test regular cases
+	 */
+	result = libsigscan_offset_free(
+	          &offset,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	offset = (off64_t *) memory_allocate(
+	                      sizeof( off64_t ) );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "offset",
+	 offset );
+
+	result = libsigscan_offset_free(
+	          &offset,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "offset",
+	 offset );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Test error cases
 	 */
@@ -72,6 +113,11 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( offset != NULL )
+	{
+		memory_free(
+		 offset );
 	}
 	return( 0 );
 }
@@ -170,6 +216,48 @@ int sigscan_test_offset_clone(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+
+	/* Test libsigscan_offset_clone with malloc failing
+	 */
+	sigscan_test_malloc_attempts_before_fail = 0;
+
+	result = libsigscan_offset_clone(
+	          &destination_offset,
+	          &source_offset,
+	          &error );
+
+	if( sigscan_test_malloc_attempts_before_fail != -1 )
+	{
+		sigscan_test_malloc_attempts_before_fail = -1;
+
+		if( destination_offset != NULL )
+		{
+			libsigscan_offset_free(
+			 &destination_offset,
+			 NULL );
+		}
+	}
+	else
+	{
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "destination_offset",
+		 destination_offset );
+
+		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_SIGSCAN_TEST_MEMORY ) */
+
 	return( 1 );
 
 on_error:
@@ -177,6 +265,12 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( destination_offset != NULL )
+	{
+		libsigscan_offset_free(
+		 &destination_offset,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -203,6 +297,40 @@ int sigscan_test_offsets_list_compare(
 	 "result",
 	 result,
 	 LIBCDATA_COMPARE_EQUAL );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	first_offset  = 1;
+	second_offset = 2;
+
+	result = libsigscan_offsets_list_compare(
+	          &first_offset,
+	          &second_offset,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_LESS );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	first_offset  = 2;
+	second_offset = 1;
+
+	result = libsigscan_offsets_list_compare(
+	          &first_offset,
+	          &second_offset,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_GREATER );
 
 	SIGSCAN_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -255,6 +383,384 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libsigscan_offsets_list_has_offset function
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_offsets_list_has_offset(
+     void )
+{
+	libcdata_list_t *offsets_list = NULL;
+	libcerror_error_t *error      = NULL;
+	int result                    = 0;
+
+	/* Initialize test
+	 */
+	result = libcdata_list_initialize(
+	          &offsets_list,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "offsets_list",
+	 offsets_list );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test empty list
+	 */
+	result = libsigscan_offsets_list_has_offset(
+	          offsets_list,
+	          10,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Insert offsets and test found, smaller, and larger values
+	 */
+	result = libsigscan_offsets_list_insert_offset(
+	          offsets_list,
+	          10,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offsets_list_insert_offset(
+	          offsets_list,
+	          20,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offsets_list_has_offset(
+	          offsets_list,
+	          10,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offsets_list_has_offset(
+	          offsets_list,
+	          20,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offsets_list_has_offset(
+	          offsets_list,
+	          15,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offsets_list_has_offset(
+	          offsets_list,
+	          30,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libsigscan_offsets_list_has_offset(
+	          NULL,
+	          10,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test list element with NULL value
+	 */
+	result = libcdata_list_append_value(
+	          offsets_list,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offsets_list_has_offset(
+	          offsets_list,
+	          30,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libcdata_list_free(
+	          &offsets_list,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_offset_free,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "offsets_list",
+	 offsets_list );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( offsets_list != NULL )
+	{
+		libcdata_list_free(
+		 &offsets_list,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_offset_free,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libsigscan_offsets_list_insert_offset function
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_offsets_list_insert_offset(
+     void )
+{
+	libcdata_list_t *offsets_list   = NULL;
+	libcerror_error_t *error        = NULL;
+	int result                      = 0;
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 2;
+	int test_number                 = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = libcdata_list_initialize(
+	          &offsets_list,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "offsets_list",
+	 offsets_list );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases including duplicate offset
+	 */
+	result = libsigscan_offsets_list_insert_offset(
+	          offsets_list,
+	          5,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offsets_list_insert_offset(
+	          offsets_list,
+	          5,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libsigscan_offsets_list_insert_offset(
+	          NULL,
+	          5,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		/* Test libsigscan_offsets_list_insert_offset with malloc failing
+		 */
+		sigscan_test_malloc_attempts_before_fail = test_number;
+
+		result = libsigscan_offsets_list_insert_offset(
+		          offsets_list,
+		          100 + test_number,
+		          &error );
+
+		if( sigscan_test_malloc_attempts_before_fail != -1 )
+		{
+			sigscan_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_SIGSCAN_TEST_MEMORY ) */
+
+	/* Clean up
+	 */
+	result = libcdata_list_free(
+	          &offsets_list,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_offset_free,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "offsets_list",
+	 offsets_list );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( offsets_list != NULL )
+	{
+		libcdata_list_free(
+		 &offsets_list,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_offset_free,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
 
 /* The main program
@@ -286,9 +792,13 @@ int main(
 	 "libsigscan_offsets_list_compare",
 	 sigscan_test_offsets_list_compare );
 
-	/* TODO: add tests for libsigscan_offsets_list_has_offset */
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_offsets_list_has_offset",
+	 sigscan_test_offsets_list_has_offset );
 
-	/* TODO: add tests for libsigscan_offsets_list_insert_offset */
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_offsets_list_insert_offset",
+	 sigscan_test_offsets_list_insert_offset );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
 
@@ -299,6 +809,5 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
+#endif
 }
-
