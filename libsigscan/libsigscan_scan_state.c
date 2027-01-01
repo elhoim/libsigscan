@@ -159,6 +159,11 @@ int libsigscan_scan_state_free(
 			memory_free(
 			 internal_scan_state->buffer );
 		}
+		if( internal_scan_state->overlap_data != NULL )
+		{
+			memory_free(
+			 internal_scan_state->overlap_data );
+		}
 		if( libcdata_array_free(
 		     &( internal_scan_state->scan_results_array ),
 		     (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_internal_scan_result_free,
@@ -414,6 +419,7 @@ int libsigscan_scan_state_start(
 	static char *function                                 = "libsigscan_scan_state_start";
 	uint64_t range_size                                   = 0;
 	uint64_t range_start                                  = 0;
+	uint64_t minimum_buffer_size                          = 0;
 	int result                                            = 0;
 
 	if( scan_state == NULL )
@@ -460,20 +466,6 @@ int libsigscan_scan_state_start(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_VALUE_OUT_OF_BOUNDS,
 		 "%s: invalid scan buffer size value out of bounds.",
-		 function );
-
-		return( -1 );
-	}
-	internal_scan_state->buffer = (uint8_t *) memory_allocate(
-	                                           sizeof( uint8_t ) * scan_buffer_size );
-
-	if( internal_scan_state->buffer == NULL )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_MEMORY,
-		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-		 "%s: unable to create scan buffer.",
 		 function );
 
 		return( -1 );
@@ -578,9 +570,75 @@ int libsigscan_scan_state_start(
 		}
 		else if( result != 0 )
 		{
+			if( scan_tree->skip_table == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+				 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+				 "%s: invalid scan tree - missing skip table.",
+				 function );
+
+				return( -1 );
+			}
 			internal_scan_state->unbounded_range_size = range_size;
+			internal_scan_state->overlap_size         = scan_tree->skip_table->largest_pattern_size - 1;
 		}
 		internal_scan_state->active_node = scan_tree->root_node;
+	}
+	/* The header and footer signatures, and the largest unbounded signature, must fit in the scan buffer
+	 */
+	minimum_buffer_size = internal_scan_state->header_range_size + internal_scan_state->footer_range_size;
+
+	if( minimum_buffer_size <= internal_scan_state->overlap_size )
+	{
+		minimum_buffer_size = internal_scan_state->overlap_size + 1;
+	}
+	if( minimum_buffer_size > (uint64_t) MEMORY_MAXIMUM_ALLOCATION_SIZE )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_OUT_OF_BOUNDS,
+		 "%s: invalid minimum scan buffer size value out of bounds.",
+		 function );
+
+		return( -1 );
+	}
+	if( scan_buffer_size < (size_t) minimum_buffer_size )
+	{
+		scan_buffer_size = (size_t) minimum_buffer_size;
+	}
+	internal_scan_state->buffer = (uint8_t *) memory_allocate(
+	                                           sizeof( uint8_t ) * scan_buffer_size );
+
+	if( internal_scan_state->buffer == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+		 "%s: unable to create scan buffer.",
+		 function );
+
+		return( -1 );
+	}
+	if( internal_scan_state->overlap_size > 0 )
+	{
+		internal_scan_state->overlap_data = (uint8_t *) memory_allocate(
+		                                                 sizeof( uint8_t ) * internal_scan_state->overlap_size * 2 );
+
+		if( internal_scan_state->overlap_data == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
+			 "%s: unable to create overlap data.",
+			 function );
+
+			goto on_error;
+		}
 	}
 	internal_scan_state->data_offset       = 0;
 	internal_scan_state->state             = LIBSIGSCAN_SCAN_STATE_STARTED;
@@ -589,8 +647,23 @@ int libsigscan_scan_state_start(
 	internal_scan_state->scan_tree         = scan_tree;
 	internal_scan_state->buffer_size       = scan_buffer_size;
 	internal_scan_state->buffer_data_size  = 0;
+	internal_scan_state->overlap_data_size = 0;
+	internal_scan_state->overlap_offset    = 0;
+	internal_scan_state->unbounded_offset  = 0;
+
+	internal_scan_state->unbounded_data_size = internal_scan_state->data_size;
 
 	return( 1 );
+
+on_error:
+	if( internal_scan_state->buffer != NULL )
+	{
+		memory_free(
+		 internal_scan_state->buffer );
+
+		internal_scan_state->buffer = NULL;
+	}
+	return( -1 );
 }
 
 /* Stops the scan state
@@ -602,6 +675,7 @@ int libsigscan_scan_state_stop(
 {
 	libsigscan_internal_scan_state_t *internal_scan_state = NULL;
 	static char *function                                 = "libsigscan_scan_state_stop";
+	size64_t data_size                                    = 0;
 
 	if( scan_state == NULL )
 	{
@@ -627,6 +701,14 @@ int libsigscan_scan_state_stop(
 
 		return( -1 );
 	}
+	data_size = (size64_t) internal_scan_state->data_offset + internal_scan_state->buffer_data_size;
+
+	if( data_size < internal_scan_state->unbounded_data_size )
+	{
+		/* Less data was provided than the data size
+		 */
+		internal_scan_state->unbounded_data_size = data_size;
+	}
 	if( internal_scan_state->buffer_data_size > 0 )
 	{
 		if( libsigscan_internal_scan_state_scan_buffer(
@@ -649,6 +731,32 @@ int libsigscan_scan_state_stop(
 		internal_scan_state->data_offset     += internal_scan_state->buffer_data_size;
 		internal_scan_state->buffer_data_size = 0;
 	}
+	if( ( internal_scan_state->unbounded_range_size > 0 )
+	 && ( internal_scan_state->overlap_data_size > 0 )
+	 && ( (size64_t) internal_scan_state->unbounded_offset < internal_scan_state->unbounded_data_size ) )
+	{
+		/* Scan the end of the last buffer, which was not followed by another buffer
+		 */
+		if( libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
+		     internal_scan_state,
+		     internal_scan_state->scan_tree,
+		     &( internal_scan_state->active_node ),
+		     internal_scan_state->overlap_offset,
+		     internal_scan_state->overlap_data,
+		     internal_scan_state->overlap_data_size,
+		     0,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GENERIC,
+			 "%s: unable to scan overlap data.",
+			 function );
+
+			return( -1 );
+		}
+	}
 	if( internal_scan_state->buffer != NULL )
 	{
 		memory_free(
@@ -656,6 +764,15 @@ int libsigscan_scan_state_stop(
 
 		internal_scan_state->buffer = NULL;
 	}
+	if( internal_scan_state->overlap_data != NULL )
+	{
+		memory_free(
+		 internal_scan_state->overlap_data );
+
+		internal_scan_state->overlap_data = NULL;
+	}
+	internal_scan_state->overlap_size       = 0;
+	internal_scan_state->overlap_data_size  = 0;
 	internal_scan_state->buffer_size        = 0;
 	internal_scan_state->state              = LIBSIGSCAN_SCAN_STATE_STOPPED;
 	internal_scan_state->header_scan_tree   = NULL;
@@ -745,6 +862,7 @@ int libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
 	libsigscan_signature_t *signature     = NULL;
 	static char *function                 = "libsigscan_internal_scan_state_scan_buffer_by_scan_tree";
 	size_t buffer_end_offset              = 0;
+	size_t scan_size                      = 0;
 	size_t skip_value                     = 0;
 	size_t smallest_pattern_size          = 0;
 	uint8_t scan_object_type              = 0;
@@ -847,7 +965,38 @@ int libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
 	{
 		return( 0 );
 	}
-	while( buffer_offset < buffer_size )
+	scan_size = buffer_size;
+
+	if( ( scan_tree->pattern_offsets_mode == LIBSIGSCAN_PATTERN_OFFSET_MODE_UNBOUND )
+	 && ( (size64_t) ( buffer_size - buffer_offset ) < ( internal_scan_state->unbounded_data_size - data_offset ) ) )
+	{
+		/* Do not scan offsets at the end of the buffer where the largest pattern does not fit,
+		 * these are scanned together with the start of the next buffer.
+		 */
+		if( scan_tree->skip_table->largest_pattern_size > buffer_size )
+		{
+			scan_size = 0;
+		}
+		else
+		{
+			scan_size -= scan_tree->skip_table->largest_pattern_size - 1;
+		}
+	}
+	if( ( scan_tree->pattern_offsets_mode == LIBSIGSCAN_PATTERN_OFFSET_MODE_UNBOUND )
+	 && ( internal_scan_state->unbounded_offset > data_offset ) )
+	{
+		/* Ignore data that was already scanned
+		 */
+		skip_value = buffer_size - buffer_offset;
+
+		if( (size64_t) skip_value > (size64_t) ( internal_scan_state->unbounded_offset - data_offset ) )
+		{
+			skip_value = (size_t) ( internal_scan_state->unbounded_offset - data_offset );
+		}
+		buffer_offset += skip_value;
+		data_offset   += skip_value;
+	}
+	while( buffer_offset < scan_size )
 	{
 		result = libsigscan_scan_tree_node_scan_buffer(
 		          *active_node,
@@ -1061,6 +1210,10 @@ int libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
 		buffer_offset += skip_value;
 		data_offset   += skip_value;
 	}
+	if( scan_tree->pattern_offsets_mode == LIBSIGSCAN_PATTERN_OFFSET_MODE_UNBOUND )
+	{
+		internal_scan_state->unbounded_offset = data_offset;
+	}
 	return( 1 );
 
 on_error:
@@ -1071,6 +1224,142 @@ on_error:
 		 NULL );
 	}
 	return( -1 );
+}
+
+/* Scans the buffer by the unbounded scan tree and updates the scan state
+ * The end of the previous buffer is scanned together with the start of this buffer to find
+ * signatures that are stored across the buffer boundary.
+ * Returns 1 if successful or -1 on error
+ */
+int libsigscan_internal_scan_state_scan_buffer_unbounded(
+     libsigscan_internal_scan_state_t *internal_scan_state,
+     off64_t data_offset,
+     const uint8_t *buffer,
+     size_t buffer_size,
+     libcerror_error_t **error )
+{
+	static char *function = "libsigscan_internal_scan_state_scan_buffer_unbounded";
+	size_t copy_size      = 0;
+
+	if( internal_scan_state == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid scan state.",
+		 function );
+
+		return( -1 );
+	}
+	if( internal_scan_state->overlap_data == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+		 "%s: invalid scan state - missing overlap data.",
+		 function );
+
+		return( -1 );
+	}
+	if( buffer == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid buffer.",
+		 function );
+
+		return( -1 );
+	}
+	if( data_offset != ( internal_scan_state->overlap_offset + (off64_t) internal_scan_state->overlap_data_size ) )
+	{
+		/* The buffer does not directly follow the previous one
+		 */
+		internal_scan_state->overlap_data_size = 0;
+		internal_scan_state->unbounded_offset  = 0;
+	}
+	copy_size = internal_scan_state->overlap_size;
+
+	if( copy_size > buffer_size )
+	{
+		copy_size = buffer_size;
+	}
+	if( internal_scan_state->overlap_data_size > 0 )
+	{
+		if( memory_copy(
+		     &( internal_scan_state->overlap_data[ internal_scan_state->overlap_data_size ] ),
+		     buffer,
+		     copy_size ) == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+			 "%s: unable to copy start of buffer to overlap data.",
+			 function );
+
+			return( -1 );
+		}
+		if( libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
+		     internal_scan_state,
+		     internal_scan_state->scan_tree,
+		     &( internal_scan_state->active_node ),
+		     internal_scan_state->overlap_offset,
+		     internal_scan_state->overlap_data,
+		     internal_scan_state->overlap_data_size + copy_size,
+		     0,
+		     error ) != 1 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+			 LIBCERROR_RUNTIME_ERROR_GENERIC,
+			 "%s: unable to scan overlap data.",
+			 function );
+
+			return( -1 );
+		}
+	}
+	if( libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
+	     internal_scan_state,
+	     internal_scan_state->scan_tree,
+	     &( internal_scan_state->active_node ),
+	     data_offset,
+	     buffer,
+	     buffer_size,
+	     0,
+	     error ) != 1 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_GENERIC,
+		 "%s: unable to scan buffer.",
+		 function );
+
+		return( -1 );
+	}
+	if( memory_copy(
+	     internal_scan_state->overlap_data,
+	     &( buffer[ buffer_size - copy_size ] ),
+	     copy_size ) == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_MEMORY,
+		 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+		 "%s: unable to copy end of buffer to overlap data.",
+		 function );
+
+		return( -1 );
+	}
+	internal_scan_state->overlap_offset    = data_offset + (off64_t) ( buffer_size - copy_size );
+	internal_scan_state->overlap_data_size = copy_size;
+
+	return( 1 );
 }
 
 /* Scans the buffer and updates the scan state
@@ -1297,14 +1586,11 @@ int libsigscan_internal_scan_state_scan_buffer(
 	}
 	if( internal_scan_state->unbounded_range_size > 0 )
 	{
-		if( libsigscan_internal_scan_state_scan_buffer_by_scan_tree(
+		if( libsigscan_internal_scan_state_scan_buffer_unbounded(
 		     internal_scan_state,
-		     internal_scan_state->scan_tree,
-		     &( internal_scan_state->active_node ),
 		     data_offset,
-		     buffer,
-		     buffer_size,
-		     buffer_offset,
+		     &( buffer[ buffer_offset ] ),
+		     buffer_size - buffer_offset,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
@@ -1429,6 +1715,7 @@ int libsigscan_scan_state_scan_buffer(
 			return( -1 );
 		}
 		internal_scan_state->buffer_data_size += read_size;
+		data_offset                           += read_size;
 		buffer_offset                         += read_size;
 		scan_size                             -= read_size;
 	}
@@ -1462,9 +1749,9 @@ int libsigscan_scan_state_scan_buffer(
 		if( libsigscan_internal_scan_state_scan_buffer(
 		     internal_scan_state,
 		     data_offset,
-		     buffer,
-		     buffer_offset + read_size,
-		     buffer_offset,
+		     &( buffer[ buffer_offset ] ),
+		     read_size,
+		     0,
 		     error ) != 1 )
 		{
 			libcerror_error_set(
@@ -1480,8 +1767,10 @@ int libsigscan_scan_state_scan_buffer(
 		buffer_offset += read_size;
 		scan_size     -= read_size;
 	}
-	internal_scan_state->data_offset = data_offset;
-
+	if( internal_scan_state->buffer_data_size == 0 )
+	{
+		internal_scan_state->data_offset = data_offset;
+	}
 	if( scan_size > 0 )
 	{
 		if( memory_copy(

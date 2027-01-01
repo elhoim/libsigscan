@@ -689,7 +689,9 @@ int libsigscan_scanner_scan_buffer(
      size_t buffer_size,
      libcerror_error_t **error )
 {
-	static char *function = "libsigscan_scanner_scan_buffer";
+	libsigscan_internal_scan_state_t *internal_scan_state = NULL;
+	static char *function                                 = "libsigscan_scanner_scan_buffer";
+	int result                                            = 0;
 
 	if( scanner == NULL )
 	{
@@ -702,12 +704,33 @@ int libsigscan_scanner_scan_buffer(
 
 		return( -1 );
 	}
-	if( libsigscan_scan_state_scan_buffer(
-	     scan_state,
-	     0,
-	     buffer,
-	     buffer_size,
-	     error ) != 1 )
+	if( scan_state == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid scan state.",
+		 function );
+
+		return( -1 );
+	}
+	internal_scan_state = (libsigscan_internal_scan_state_t *) scan_state;
+
+	/* The buffer contains the data directly after that of the previous call
+	 */
+	result = libsigscan_scan_state_scan_buffer(
+	          scan_state,
+	          internal_scan_state->data_offset + internal_scan_state->buffer_data_size,
+	          buffer,
+	          buffer_size,
+	          error );
+
+	/* Ignore a buffer after the end of the data
+	 */
+	if( ( result == -1 )
+	 || ( ( result == 0 )
+	  &&  ( internal_scan_state->data_size == 0 ) ) )
 	{
 		libcerror_error_set(
 		 error,
