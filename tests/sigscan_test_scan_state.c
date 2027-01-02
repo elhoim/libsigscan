@@ -4697,10 +4697,6 @@ int main(
 	SIGSCAN_TEST_UNREFERENCED_PARAMETER( argv )
 
 	SIGSCAN_TEST_RUN(
-	 "libsigscan_scan_state header range start",
-	 sigscan_test_scan_state_header_range_start );
-
-	SIGSCAN_TEST_RUN(
 	 "libsigscan_scan_state_initialize",
 	 sigscan_test_scan_state_initialize );
 
@@ -4826,6 +4822,10 @@ int main(
 	SIGSCAN_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_scan_state header range start",
+	 sigscan_test_scan_state_header_range_start );
 
 	SIGSCAN_TEST_RUN(
 	 "libsigscan_scan_state_scan errors",
