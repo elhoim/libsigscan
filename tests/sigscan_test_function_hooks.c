@@ -30,6 +30,10 @@
 #include <stdio.h>
 #endif
 
+#if defined( HAVE_UNISTD_H )
+#include <unistd.h>
+#endif
+
 #if defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ )
 #if !defined( __USE_GNU )
 #define __USE_GNU
@@ -178,6 +182,49 @@ int setvbuf(
 	         mode,
 	         size ) );
 }
+
+#if defined( HAVE_UNISTD_H )
+
+static ssize_t (*sigscan_test_real_read)(int, void *, size_t) = NULL;
+int sigscan_test_read_attempts_before_fail                   = -1;
+
+/* Custom read for testing function error cases
+ * Note this function might fail if compiled with optimization
+ * Returns the number of bytes read or -1 on error
+ */
+ssize_t read(
+         int file_descriptor,
+         void *buffer,
+         size_t size )
+{
+	if( sigscan_test_real_read == NULL )
+	{
+		sigscan_test_real_read = dlsym(
+		                          RTLD_NEXT,
+		                          "read" );
+
+		if( sigscan_test_real_read == NULL )
+		{
+			return( -1 );
+		}
+	}
+	if( sigscan_test_read_attempts_before_fail == 0 )
+	{
+		sigscan_test_read_attempts_before_fail = -1;
+
+		return( -1 );
+	}
+	else if( sigscan_test_read_attempts_before_fail > 0 )
+	{
+		sigscan_test_read_attempts_before_fail--;
+	}
+	return( sigscan_test_real_read(
+	         file_descriptor,
+	         buffer,
+	         size ) );
+}
+
+#endif /* defined( HAVE_UNISTD_H ) */
 
 #if defined( HAVE_SIGNAL_H )
 

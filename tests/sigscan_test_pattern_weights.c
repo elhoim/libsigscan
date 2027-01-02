@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "sigscan_test_corrupt_list.h"
 #include "sigscan_test_libcdata.h"
 #include "sigscan_test_libcerror.h"
 #include "sigscan_test_libsigscan.h"
@@ -34,7 +35,9 @@
 #include "sigscan_test_memory.h"
 #include "sigscan_test_unused.h"
 
+#include "../libsigscan/libsigscan_offset_group.h"
 #include "../libsigscan/libsigscan_pattern_weights.h"
+#include "../libsigscan/libsigscan_weight_group.h"
 
 #if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
 
@@ -1416,6 +1419,594 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libsigscan_pattern_weights functions with invalid lists
+ * and values
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_pattern_weights_invalid_values(
+     void )
+{
+	libcdata_list_t *saved_list                   = NULL;
+	libcerror_error_t *error                      = NULL;
+	libsigscan_offset_group_t *offset_group       = NULL;
+	libsigscan_pattern_weights_t *pattern_weights = NULL;
+	libsigscan_weight_group_t *weight_group       = NULL;
+	int result                                    = 0;
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	int number_of_malloc_fail_tests               = 16;
+	int test_number                               = 0;
+#endif
+
+	result = libsigscan_pattern_weights_initialize(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test add weight without offset groups list
+	 */
+	saved_list = pattern_weights->offset_groups_list;
+	pattern_weights->offset_groups_list = NULL;
+
+	result = libsigscan_pattern_weights_add_weight(
+	          pattern_weights,
+	          0,
+	          1,
+	          &error );
+
+	pattern_weights->offset_groups_list = saved_list;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test add weight without weight groups list
+	 */
+	saved_list = pattern_weights->weight_groups_list;
+	pattern_weights->weight_groups_list = NULL;
+
+	result = libsigscan_pattern_weights_add_weight(
+	          pattern_weights,
+	          0,
+	          1,
+	          &error );
+
+	pattern_weights->weight_groups_list = saved_list;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test set weight without offset groups list
+	 */
+	saved_list = pattern_weights->offset_groups_list;
+	pattern_weights->offset_groups_list = NULL;
+
+	result = libsigscan_pattern_weights_set_weight(
+	          pattern_weights,
+	          0,
+	          1,
+	          &error );
+
+	pattern_weights->offset_groups_list = saved_list;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test set weight without weight groups list
+	 */
+	saved_list = pattern_weights->weight_groups_list;
+	pattern_weights->weight_groups_list = NULL;
+
+	result = libsigscan_pattern_weights_set_weight(
+	          pattern_weights,
+	          0,
+	          1,
+	          &error );
+
+	pattern_weights->weight_groups_list = saved_list;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test with a missing offset group and weight group
+	 */
+	result = libsigscan_pattern_weights_free(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_initialize(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_append_value(
+	          pattern_weights->offset_groups_list,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_append_value(
+	          pattern_weights->weight_groups_list,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_get_offset_group(
+	          pattern_weights,
+	          1,
+	          &offset_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_pattern_weights_get_weight_group(
+	          pattern_weights,
+	          1,
+	          &weight_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_pattern_weights_free(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+
+	/* Test number 0 to 15 are for add weight and 16 to 31 for set weight
+	 */
+	for( test_number = 0;
+	     test_number < ( 2 * number_of_malloc_fail_tests );
+	     test_number++ )
+	{
+		result = libsigscan_pattern_weights_initialize(
+		          &pattern_weights,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		sigscan_test_malloc_attempts_before_fail = test_number % number_of_malloc_fail_tests;
+
+		if( test_number < number_of_malloc_fail_tests )
+		{
+			result = libsigscan_pattern_weights_add_weight(
+			          pattern_weights,
+			          0,
+			          1,
+			          &error );
+
+		}
+		else
+		{
+			result = libsigscan_pattern_weights_set_weight(
+			          pattern_weights,
+			          0,
+			          1,
+			          &error );
+
+		}
+		if( sigscan_test_malloc_attempts_before_fail != -1 )
+		{
+			sigscan_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libsigscan_pattern_weights_free(
+		          &pattern_weights,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_SIGSCAN_TEST_MEMORY ) */
+
+	return( 1 );
+
+on_error:
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	sigscan_test_malloc_attempts_before_fail = -1;
+
+#endif
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( pattern_weights != NULL )
+	{
+		libsigscan_pattern_weights_free(
+		 &pattern_weights,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libsigscan_pattern_weights_free function with corrupted lists
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_pattern_weights_free_corrupt_lists(
+     void )
+{
+	int (*value_free_function)(intptr_t **, libcerror_error_t **) = NULL;
+
+	libcdata_list_element_t *element              = NULL;
+	libcdata_list_element_t *orphaned_element     = NULL;
+	libcerror_error_t *error                      = NULL;
+	libsigscan_pattern_weights_t *pattern_weights = NULL;
+	int result                                    = 0;
+
+	/* Test a corrupted offset groups list
+	 */
+	value_free_function = (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_offset_group_free;
+
+	result = libsigscan_pattern_weights_initialize(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_set_weight(
+	          pattern_weights,
+	          1,
+	          1,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_set_weight(
+	          pattern_weights,
+	          2,
+	          2,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_get_first_element(
+	          pattern_weights->offset_groups_list,
+	          &element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = sigscan_test_corrupt_list_after_element(
+	          element,
+	          &orphaned_element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_free(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "pattern_weights",
+	 pattern_weights );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = sigscan_test_corrupt_list_free_orphaned_elements(
+	          &orphaned_element,
+	          value_free_function,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test a corrupted weight groups list
+	 */
+	value_free_function = (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_weight_group_free;
+
+	result = libsigscan_pattern_weights_initialize(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_set_weight(
+	          pattern_weights,
+	          1,
+	          1,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_set_weight(
+	          pattern_weights,
+	          2,
+	          2,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_get_first_element(
+	          pattern_weights->weight_groups_list,
+	          &element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = sigscan_test_corrupt_list_after_element(
+	          element,
+	          &orphaned_element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_pattern_weights_free(
+	          &pattern_weights,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "pattern_weights",
+	 pattern_weights );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = sigscan_test_corrupt_list_free_orphaned_elements(
+	          &orphaned_element,
+	          value_free_function,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( orphaned_element != NULL )
+	{
+		sigscan_test_corrupt_list_free_orphaned_elements(
+		 &orphaned_element,
+		 value_free_function,
+		 NULL );
+	}
+	if( pattern_weights != NULL )
+	{
+		libsigscan_pattern_weights_free(
+		 &pattern_weights,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
 
 /* The main program
@@ -1434,6 +2025,14 @@ int main(
 	SIGSCAN_TEST_UNREFERENCED_PARAMETER( argv )
 
 #if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
+
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_pattern_weights_free corrupt lists",
+	 sigscan_test_pattern_weights_free_corrupt_lists );
+
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_pattern_weights invalid values",
+	 sigscan_test_pattern_weights_invalid_values );
 
 	SIGSCAN_TEST_RUN(
 	 "libsigscan_pattern_weights_initialize",

@@ -1687,6 +1687,179 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libsigscan_scan_tree_node_scan_buffer function
+ * with a bound signature that exceeds the buffer
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_scan_tree_node_scan_buffer_signature_error(
+     void )
+{
+	uint8_t buffer[ 4 ] = {
+		'p', 'a', 't', 't' };
+
+	libcerror_error_t *error                    = NULL;
+	libsigscan_scan_object_t *scan_object       = NULL;
+	libsigscan_scan_object_t *result_object     = NULL;
+	libsigscan_scan_tree_node_t *scan_tree_node = NULL;
+	libsigscan_signature_t *signature           = NULL;
+	int result                                  = 0;
+
+	result = libsigscan_signature_initialize(
+	          &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_signature_set(
+	          signature,
+	          "test",
+	          4,
+	          0,
+	          (uint8_t *) "pattern",
+	          7,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_tree_node_initialize(
+	          &scan_tree_node,
+	          0,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_object_initialize(
+	          &scan_object,
+	          LIBSIGSCAN_SCAN_OBJECT_TYPE_SIGNATURE,
+	          (intptr_t *) signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_tree_node_set_byte_value(
+	          scan_tree_node,
+	          'p',
+	          scan_object,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	scan_object = NULL;
+
+	result = libsigscan_scan_tree_node_scan_buffer(
+	          scan_tree_node,
+	          LIBSIGSCAN_PATTERN_OFFSET_MODE_BOUND_TO_START,
+	          0,
+	          16,
+	          buffer,
+	          4,
+	          0,
+	          &result_object,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_scan_tree_node_free(
+	          &scan_tree_node,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_signature_free(
+	          &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( scan_object != NULL )
+	{
+		libsigscan_scan_object_free(
+		 &scan_object,
+		 NULL );
+	}
+	if( scan_tree_node != NULL )
+	{
+		libsigscan_scan_tree_node_free(
+		 &scan_tree_node,
+		 NULL );
+	}
+	if( signature != NULL )
+	{
+		libsigscan_signature_free(
+		 &signature,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
 
 /* The main program
@@ -1705,6 +1878,10 @@ int main(
 	SIGSCAN_TEST_UNREFERENCED_PARAMETER( argv )
 
 #if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
+
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_scan_tree_node_scan_buffer signature error",
+	 sigscan_test_scan_tree_node_scan_buffer_signature_error );
 
 	SIGSCAN_TEST_RUN(
 	 "libsigscan_scan_tree_node_initialize",

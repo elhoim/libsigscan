@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "sigscan_test_corrupt_list.h"
 #include "sigscan_test_libcdata.h"
 #include "sigscan_test_libcerror.h"
 #include "sigscan_test_libsigscan.h"
@@ -337,6 +338,22 @@ int sigscan_test_byte_value_group_compare(
 	 "result",
 	 result,
 	 LIBCDATA_COMPARE_EQUAL );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	second_byte_value_group->pattern_offset += 1;
+
+	result = libsigscan_byte_value_group_compare(
+	          first_byte_value_group,
+	          second_byte_value_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_LESS );
 
 	SIGSCAN_TEST_ASSERT_IS_NULL(
 	 "error",
@@ -1034,6 +1051,422 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libsigscan_byte_value_group_insert_signature function
+ * with memory allocations failing
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_byte_value_group_insert_signature_memory_errors(
+     void )
+{
+	libcerror_error_t *error                        = NULL;
+	libsigscan_byte_value_group_t *byte_value_group = NULL;
+	libsigscan_signature_t *signature               = NULL;
+	int result                                      = 0;
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	int number_of_malloc_fail_tests                 = 8;
+	int test_number                                 = 0;
+#endif
+
+	result = libsigscan_signature_initialize(
+	          &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_signature_set(
+	          signature,
+	          "test",
+	          4,
+	          0,
+	          (uint8_t *) "pattern",
+	          7,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libsigscan_byte_value_group_initialize(
+		          &byte_value_group,
+		          0,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test libsigscan_byte_value_group_insert_signature with malloc failing
+		 */
+		sigscan_test_malloc_attempts_before_fail = test_number;
+
+		result = libsigscan_byte_value_group_insert_signature(
+		          byte_value_group,
+		          'p',
+		          signature,
+		          &error );
+
+		if( sigscan_test_malloc_attempts_before_fail != -1 )
+		{
+			sigscan_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libsigscan_byte_value_group_free(
+		          &byte_value_group,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_SIGSCAN_TEST_MEMORY ) */
+
+	result = libsigscan_signature_free(
+	          &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	sigscan_test_malloc_attempts_before_fail = -1;
+
+#endif
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( byte_value_group != NULL )
+	{
+		libsigscan_byte_value_group_free(
+		 &byte_value_group,
+		 NULL );
+	}
+	if( signature != NULL )
+	{
+		libsigscan_signature_free(
+		 &signature,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libsigscan_byte_value_group_get_signature_group function
+ * with a missing signature group
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_byte_value_group_missing_signature_group(
+     void )
+{
+	libcerror_error_t *error                        = NULL;
+	libsigscan_byte_value_group_t *byte_value_group = NULL;
+	libsigscan_signature_group_t *signature_group   = NULL;
+	int result                                      = 0;
+
+	result = libsigscan_byte_value_group_initialize(
+	          &byte_value_group,
+	          0,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_append_value(
+	          byte_value_group->signature_groups_list,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_byte_value_group_get_signature_group(
+	          byte_value_group,
+	          'a',
+	          &signature_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_byte_value_group_free(
+	          &byte_value_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( byte_value_group != NULL )
+	{
+		libsigscan_byte_value_group_free(
+		 &byte_value_group,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libsigscan_byte_value_group_free function with a corrupted
+ * signature groups list
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_byte_value_group_free_corrupt_list(
+     void )
+{
+	libcdata_list_element_t *element                = NULL;
+	libcdata_list_element_t *orphaned_element       = NULL;
+	libcerror_error_t *error                        = NULL;
+	libsigscan_byte_value_group_t *byte_value_group = NULL;
+	libsigscan_signature_t *signature               = NULL;
+	int result                                      = 0;
+
+	result = libsigscan_signature_initialize(
+	          &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_byte_value_group_initialize(
+	          &byte_value_group,
+	          0,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_byte_value_group_insert_signature(
+	          byte_value_group,
+	          'a',
+	          signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_byte_value_group_insert_signature(
+	          byte_value_group,
+	          'b',
+	          signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_get_first_element(
+	          byte_value_group->signature_groups_list,
+	          &element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = sigscan_test_corrupt_list_after_element(
+	          element,
+	          &orphaned_element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_byte_value_group_free(
+	          &byte_value_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "byte_value_group",
+	 byte_value_group );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = sigscan_test_corrupt_list_free_orphaned_elements(
+	          &orphaned_element,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_signature_group_free,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_signature_free(
+	          &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( orphaned_element != NULL )
+	{
+		sigscan_test_corrupt_list_free_orphaned_elements(
+		 &orphaned_element,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_signature_group_free,
+		 NULL );
+	}
+	if( byte_value_group != NULL )
+	{
+		libsigscan_byte_value_group_free(
+		 &byte_value_group,
+		 NULL );
+	}
+	if( signature != NULL )
+	{
+		libsigscan_signature_free(
+		 &signature,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
 
 /* The main program
@@ -1065,6 +1498,14 @@ int main(
 #if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
 
 	SIGSCAN_TEST_RUN(
+	 "libsigscan_byte_value_group_free corrupt list",
+	 sigscan_test_byte_value_group_free_corrupt_list );
+
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_byte_value_group missing signature group",
+	 sigscan_test_byte_value_group_missing_signature_group );
+
+	SIGSCAN_TEST_RUN(
 	 "libsigscan_byte_value_group_initialize",
 	 sigscan_test_byte_value_group_initialize );
 
@@ -1079,6 +1520,10 @@ int main(
 	SIGSCAN_TEST_RUN(
 	 "libsigscan_byte_value_group_insert_signature",
 	 sigscan_test_byte_value_group_insert_signature );
+
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_byte_value_group_insert_signature memory errors",
+	 sigscan_test_byte_value_group_insert_signature_memory_errors );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 

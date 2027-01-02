@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "sigscan_test_libcdata.h"
 #include "sigscan_test_libcerror.h"
 #include "sigscan_test_libsigscan.h"
 #include "sigscan_test_macros.h"
@@ -812,6 +813,250 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libsigscan_offset_group functions with a missing offset
+ * and failing memory allocations
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_offset_group_invalid_offsets(
+     void )
+{
+	libcerror_error_t *error                = NULL;
+	libsigscan_offset_group_t *offset_group = NULL;
+	off64_t *offset_value                   = NULL;
+	off64_t pattern_offset                  = 0;
+	int result                              = 0;
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	int number_of_malloc_fail_tests         = 1;
+	int number_of_offsets                   = 0;
+	int test_number                         = 0;
+#endif
+
+	result = libsigscan_offset_group_initialize(
+	          &offset_group,
+	          1,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offset_group_append_offset(
+	          offset_group,
+	          16,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_array_get_entry_by_index(
+	          offset_group->offsets_array,
+	          0,
+	          (intptr_t **) &offset_value,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_array_set_entry_by_index(
+	          offset_group->offsets_array,
+	          0,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_offset_group_get_offset_by_index(
+	          offset_group,
+	          0,
+	          &pattern_offset,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libcdata_array_set_entry_by_index(
+	          offset_group->offsets_array,
+	          0,
+	          (intptr_t *) offset_value,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	offset_value = NULL;
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		/* Test libsigscan_offset_group_append_offset with malloc failing
+		 */
+		sigscan_test_malloc_attempts_before_fail = test_number;
+
+		result = libsigscan_offset_group_append_offset(
+		          offset_group,
+		          32,
+		          &error );
+
+		if( sigscan_test_malloc_attempts_before_fail != -1 )
+		{
+			sigscan_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	/* Fill the offsets array until it needs to be resized
+	 */
+	for( test_number = 0;
+	     test_number < 256;
+	     test_number++ )
+	{
+		sigscan_test_realloc_attempts_before_fail = 0;
+
+		result = libsigscan_offset_group_append_offset(
+		          offset_group,
+		          32,
+		          &error );
+
+		if( sigscan_test_realloc_attempts_before_fail != -1 )
+		{
+			sigscan_test_realloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+
+			result = libsigscan_offset_group_get_number_of_offsets(
+			          offset_group,
+			          &number_of_offsets,
+			          &error );
+
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "number_of_offsets",
+			 number_of_offsets,
+			 test_number + 1 );
+
+			break;
+		}
+	}
+#endif /* defined( HAVE_SIGSCAN_TEST_MEMORY ) */
+
+	result = libsigscan_offset_group_free(
+	          &offset_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	sigscan_test_malloc_attempts_before_fail = -1;
+	sigscan_test_realloc_attempts_before_fail = -1;
+
+#endif
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( offset_value != NULL )
+	{
+		libcdata_array_set_entry_by_index(
+		 offset_group->offsets_array,
+		 0,
+		 (intptr_t *) offset_value,
+		 NULL );
+	}
+	if( offset_group != NULL )
+	{
+		libsigscan_offset_group_free(
+		 &offset_group,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
 
 /* The main program
@@ -840,6 +1085,10 @@ int main(
 	SIGSCAN_TEST_UNREFERENCED_PARAMETER( argv )
 
 #if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
+
+	SIGSCAN_TEST_RUN(
+	 "libsigscan_offset_group invalid offsets",
+	 sigscan_test_offset_group_invalid_offsets );
 
 	SIGSCAN_TEST_RUN(
 	 "libsigscan_offset_group_initialize",
