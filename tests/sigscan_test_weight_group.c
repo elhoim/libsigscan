@@ -424,6 +424,22 @@ int sigscan_test_weight_group_compare(
 	 "error",
 	 error );
 
+	second_weight_group->pattern_offset += 1;
+
+	result = libsigscan_weight_group_compare(
+	          first_weight_group,
+	          second_weight_group,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 LIBCDATA_COMPARE_LESS );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test error cases
 	 */
 	result = libsigscan_weight_group_compare(

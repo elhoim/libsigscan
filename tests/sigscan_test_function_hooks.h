@@ -51,6 +51,12 @@ extern "C" {
 
 #if defined( SIGSCAN_TEST_FUNCTION_HOOKS )
 
+#if defined( HAVE_UNISTD_H )
+
+extern int sigscan_test_read_attempts_before_fail;
+
+#endif /* defined( HAVE_UNISTD_H ) */
+
 extern int sigscan_test_fclose_attempts_before_fail;
 
 extern int sigscan_test_fprintf_attempts_before_fail;

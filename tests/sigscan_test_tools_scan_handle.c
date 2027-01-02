@@ -30,12 +30,17 @@
 #include <stdlib.h>
 #endif
 
+#include "sigscan_test_corrupt_list.h"
+#include "sigscan_test_function_hooks.h"
+#include "sigscan_test_libcdata.h"
 #include "sigscan_test_libcerror.h"
 #include "sigscan_test_libsigscan.h"
 #include "sigscan_test_macros.h"
 #include "sigscan_test_memory.h"
 #include "sigscan_test_unused.h"
 
+#include "../libsigscan/libsigscan_scanner.h"
+#include "../libsigscan/libsigscan_signature.h"
 #include "../sigscantools/scan_handle.h"
 
 /* Writes data to a temporary test file
@@ -1351,6 +1356,1058 @@ on_error:
 	return( 0 );
 }
 
+/* Creates a scan handle with a header signature
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_tools_scan_handle_create_with_signature(
+     scan_handle_t **scan_handle_reference,
+     FILE *notify_stream )
+{
+	libcerror_error_t *error   = NULL;
+	scan_handle_t *scan_handle = NULL;
+	int result                 = 0;
+
+	result = scan_handle_initialize(
+	          &scan_handle,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	scan_handle->notify_stream = notify_stream;
+
+	result = libsigscan_scanner_add_signature(
+	          scan_handle->scanner,
+	          "test",
+	          4,
+	          0,
+	          (uint8_t *) "HEADER",
+	          6,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	*scan_handle_reference = scan_handle;
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( scan_handle != NULL )
+	{
+		scan_handle_free(
+		 &scan_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the scan_handle functions with memory allocations failing
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_tools_scan_handle_memory_errors(
+     void )
+{
+	FILE *output_stream                 = NULL;
+	libcerror_error_t *error            = NULL;
+	libsigscan_scan_state_t *scan_state = NULL;
+	scan_handle_t *scan_handle          = NULL;
+	int result                          = 0;
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	int number_of_malloc_fail_tests      = 4096;
+	int number_of_read_malloc_fail_tests = 8;
+	int stop_test                        = 0;
+	int test_number                      = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = sigscan_test_tools_scan_handle_write_file(
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.conf" ),
+	          "test\t0\tHEADER\n\n",
+	          15 );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = sigscan_test_tools_scan_handle_write_file(
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.bin" ),
+	          "HEADER",
+	          6 );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	output_stream = file_stream_open(
+	                 _SYSTEM_STRING( "sigscan_test_tools_scan_handle.log" ),
+	                 FILE_STREAM_OPEN_WRITE );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "output_stream",
+	 output_stream );
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+
+	/* Prevent the output stream from allocating a buffer while printing
+	 */
+	result = setvbuf(
+	          output_stream,
+	          NULL,
+	          _IONBF,
+	          0 );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	for( test_number = 0;
+	     test_number < number_of_read_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = scan_handle_initialize(
+		          &scan_handle,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		scan_handle->notify_stream = output_stream;
+
+		/* Test scan_handle_read_signature_definitions with malloc failing
+		 */
+		sigscan_test_malloc_attempts_before_fail = test_number;
+
+		result = scan_handle_read_signature_definitions(
+		          scan_handle,
+		          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.conf" ),
+		          &error );
+
+		sigscan_test_malloc_attempts_before_fail = -1;
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+
+		result = scan_handle_free(
+		          &scan_handle,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	for( test_number = 0;
+	     ( test_number < number_of_malloc_fail_tests ) && ( stop_test == 0 );
+	     test_number++ )
+	{
+		result = sigscan_test_tools_scan_handle_create_with_signature(
+		          &scan_handle,
+		          output_stream );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libsigscan_scan_state_initialize(
+		          &scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test scan_handle_scan_input with malloc failing
+		 */
+		sigscan_test_malloc_attempts_before_fail = test_number;
+
+		result = scan_handle_scan_input(
+		          scan_handle,
+		          scan_state,
+		          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.bin" ),
+		          &error );
+
+		if( sigscan_test_malloc_attempts_before_fail != -1 )
+		{
+			sigscan_test_malloc_attempts_before_fail = -1;
+
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			stop_test = 1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libsigscan_scan_state_free(
+		          &scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = scan_handle_free(
+		          &scan_handle,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	stop_test = 0;
+
+	for( test_number = 0;
+	     ( test_number < number_of_malloc_fail_tests ) && ( stop_test == 0 );
+	     test_number++ )
+	{
+		result = sigscan_test_tools_scan_handle_create_with_signature(
+		          &scan_handle,
+		          output_stream );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libsigscan_scan_state_initialize(
+		          &scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = scan_handle_scan_input(
+		          scan_handle,
+		          scan_state,
+		          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.bin" ),
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		/* Test scan_handle_scan_results_fprint with malloc failing
+		 */
+		sigscan_test_malloc_attempts_before_fail = test_number;
+
+		result = scan_handle_scan_results_fprint(
+		          scan_handle,
+		          scan_state,
+		          &error );
+
+		if( sigscan_test_malloc_attempts_before_fail != -1 )
+		{
+			sigscan_test_malloc_attempts_before_fail = -1;
+
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NULL(
+			 "error",
+			 error );
+
+			stop_test = 1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libsigscan_scan_state_free(
+		          &scan_state,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = scan_handle_free(
+		          &scan_handle,
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+#endif /* defined( HAVE_SIGSCAN_TEST_MEMORY ) */
+
+	result = file_stream_close(
+	          output_stream );
+
+	output_stream = NULL;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+#if defined( HAVE_SIGSCAN_TEST_MEMORY )
+	sigscan_test_malloc_attempts_before_fail = -1;
+
+#endif
+	if( output_stream != NULL )
+	{
+		file_stream_close(
+		 output_stream );
+	}
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( scan_state != NULL )
+	{
+		libsigscan_scan_state_free(
+		 &scan_state,
+		 NULL );
+	}
+	if( scan_handle != NULL )
+	{
+		scan_handle_free(
+		 &scan_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the scan_handle functions with read and memcpy failing
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_tools_scan_handle_function_errors(
+     void )
+{
+	FILE *output_stream                 = NULL;
+	libcerror_error_t *error            = NULL;
+	libsigscan_scan_state_t *scan_state = NULL;
+	scan_handle_t *scan_handle          = NULL;
+	int result                          = 0;
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
+	int number_of_memcpy_fail_tests     = 16;
+	int test_number                     = 0;
+#endif
+
+	/* Initialize test
+	 */
+	result = sigscan_test_tools_scan_handle_write_file(
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.conf" ),
+	          "test\t0\tHEADER\n\n",
+	          15 );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = sigscan_test_tools_scan_handle_write_file(
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.bin" ),
+	          "HEADER",
+	          6 );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = scan_handle_initialize(
+	          &scan_handle,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( SIGSCAN_TEST_FUNCTION_HOOKS ) && defined( HAVE_UNISTD_H )
+
+	/* Test scan_handle_read_signature_definitions with read failing
+	 */
+	sigscan_test_read_attempts_before_fail = 0;
+
+	result = scan_handle_read_signature_definitions(
+	          scan_handle,
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.conf" ),
+	          &error );
+
+	if( sigscan_test_read_attempts_before_fail != -1 )
+	{
+		sigscan_test_read_attempts_before_fail = -1;
+	}
+	else
+	{
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( SIGSCAN_TEST_FUNCTION_HOOKS ) && defined( HAVE_UNISTD_H ) */
+
+	result = scan_handle_free(
+	          &scan_handle,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_SIGSCAN_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
+
+	output_stream = file_stream_open(
+	                 _SYSTEM_STRING( "sigscan_test_tools_scan_handle.log" ),
+	                 FILE_STREAM_OPEN_WRITE );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "output_stream",
+	 output_stream );
+
+	result = sigscan_test_tools_scan_handle_create_with_signature(
+	          &scan_handle,
+	          output_stream );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libsigscan_scan_state_initialize(
+	          &scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = scan_handle_scan_input(
+	          scan_handle,
+	          scan_state,
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.bin" ),
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( test_number = 0;
+	     test_number < number_of_memcpy_fail_tests;
+	     test_number++ )
+	{
+		/* Test scan_handle_scan_results_fprint with memcpy failing
+		 */
+		sigscan_test_memcpy_attempts_before_fail = test_number;
+
+		result = scan_handle_scan_results_fprint(
+		          scan_handle,
+		          scan_state,
+		          &error );
+
+		if( sigscan_test_memcpy_attempts_before_fail != -1 )
+		{
+			sigscan_test_memcpy_attempts_before_fail = -1;
+		}
+		else
+		{
+			SIGSCAN_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+	result = libsigscan_scan_state_free(
+	          &scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = scan_handle_free(
+	          &scan_handle,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = file_stream_close(
+	          output_stream );
+
+	output_stream = NULL;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+#endif /* defined( HAVE_SIGSCAN_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED ) */
+
+	return( 1 );
+
+on_error:
+#if defined( SIGSCAN_TEST_FUNCTION_HOOKS ) && defined( HAVE_UNISTD_H )
+	sigscan_test_read_attempts_before_fail = -1;
+
+#endif
+#if defined( HAVE_SIGSCAN_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
+	sigscan_test_memcpy_attempts_before_fail = -1;
+
+#endif
+	if( output_stream != NULL )
+	{
+		file_stream_close(
+		 output_stream );
+	}
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( scan_state != NULL )
+	{
+		libsigscan_scan_state_free(
+		 &scan_state,
+		 NULL );
+	}
+	if( scan_handle != NULL )
+	{
+		scan_handle_free(
+		 &scan_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
+
+/* Tests the scan_handle functions with a scanner that contains corrupted lists
+ * Returns 1 if successful or 0 if not
+ */
+int sigscan_test_tools_scan_handle_corrupt_lists(
+     void )
+{
+	FILE *output_stream                             = NULL;
+	libcdata_list_element_t *element                = NULL;
+	libcdata_list_element_t *orphaned_element       = NULL;
+	libcdata_list_element_t *previous_element       = NULL;
+	libcerror_error_t *error                        = NULL;
+	libsigscan_internal_scanner_t *internal_scanner = NULL;
+	libsigscan_scan_state_t *scan_state             = NULL;
+	libsigscan_signature_t *signature               = NULL;
+	scan_handle_t *scan_handle                      = NULL;
+	int result                                      = 0;
+
+	/* Initialize test
+	 */
+	result = sigscan_test_tools_scan_handle_write_file(
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.bin" ),
+	          "HEADER",
+	          6 );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	output_stream = file_stream_open(
+	                 _SYSTEM_STRING( "sigscan_test_tools_scan_handle.log" ),
+	                 FILE_STREAM_OPEN_WRITE );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "output_stream",
+	 output_stream );
+
+	result = scan_handle_initialize(
+	          &scan_handle,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	scan_handle->notify_stream = output_stream;
+
+	/* A pattern with 3 identifiers, and a second pattern so that the
+	 * signatures list can be corrupted
+	 */
+	result = libsigscan_scanner_add_signature(
+	          scan_handle->scanner,
+	          "one",
+	          3,
+	          0,
+	          (uint8_t *) "HEAD",
+	          4,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scanner_add_signature(
+	          scan_handle->scanner,
+	          "two",
+	          3,
+	          0,
+	          (uint8_t *) "HEAD",
+	          4,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scanner_add_signature(
+	          scan_handle->scanner,
+	          "six",
+	          3,
+	          0,
+	          (uint8_t *) "HEAD",
+	          4,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scanner_add_signature(
+	          scan_handle->scanner,
+	          "ten",
+	          3,
+	          0,
+	          (uint8_t *) "TAIL",
+	          4,
+	          LIBSIGSCAN_SIGNATURE_FLAG_OFFSET_RELATIVE_FROM_START,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_initialize(
+	          &scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = scan_handle_scan_input(
+	          scan_handle,
+	          scan_state,
+	          _SYSTEM_STRING( "sigscan_test_tools_scan_handle.bin" ),
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	internal_scanner = (libsigscan_internal_scanner_t *) scan_handle->scanner;
+
+	/* Test printing a result of which the identifier cannot be retrieved
+	 */
+	result = libcdata_list_get_value_by_index(
+	          internal_scanner->signatures_list,
+	          0,
+	          (intptr_t **) &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_get_element_by_index(
+	          signature->identifiers_list,
+	          2,
+	          &element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_element_get_previous_element(
+	          element,
+	          &previous_element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_element_set_previous_element(
+	          element,
+	          NULL,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = scan_handle_scan_results_fprint(
+	          scan_handle,
+	          scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libcdata_list_element_set_previous_element(
+	          element,
+	          previous_element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_free(
+	          &scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test freeing a scan handle of which the scanner cannot be freed
+	 */
+	result = libcdata_list_get_first_element(
+	          internal_scanner->signatures_list,
+	          &element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = sigscan_test_corrupt_list_after_element(
+	          element,
+	          &orphaned_element,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = scan_handle_free(
+	          &scan_handle,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "scan_handle",
+	 scan_handle );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = sigscan_test_corrupt_list_free_orphaned_elements(
+	          &orphaned_element,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_signature_free,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = file_stream_close(
+	          output_stream );
+
+	output_stream = NULL;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( output_stream != NULL )
+	{
+		file_stream_close(
+		 output_stream );
+	}
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( scan_state != NULL )
+	{
+		libsigscan_scan_state_free(
+		 &scan_state,
+		 NULL );
+	}
+	if( orphaned_element != NULL )
+	{
+		sigscan_test_corrupt_list_free_orphaned_elements(
+		 &orphaned_element,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_signature_free,
+		 NULL );
+	}
+	if( scan_handle != NULL )
+	{
+		scan_handle_free(
+		 &scan_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1389,6 +2446,22 @@ int main(
 	SIGSCAN_TEST_RUN(
 	 "scan_handle_read_and_scan",
 	 sigscan_test_tools_scan_handle_read_and_scan );
+
+	SIGSCAN_TEST_RUN(
+	 "scan_handle memory errors",
+	 sigscan_test_tools_scan_handle_memory_errors );
+
+	SIGSCAN_TEST_RUN(
+	 "scan_handle function errors",
+	 sigscan_test_tools_scan_handle_function_errors );
+
+#if defined( __GNUC__ ) && !defined( LIBSIGSCAN_DLL_IMPORT )
+
+	SIGSCAN_TEST_RUN(
+	 "scan_handle corrupt lists",
+	 sigscan_test_tools_scan_handle_corrupt_lists );
+
+#endif
 
 	return( EXIT_SUCCESS );
 

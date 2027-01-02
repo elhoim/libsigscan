@@ -408,6 +408,9 @@ on_error:
 int sigscan_test_tools_getopt_usage_fprint(
      void )
 {
+	sigscantools_option_t long_argument_options[ 1 ] = {
+		{ 0, "long_source_argument_of_which_the_name_does_not_fit_on_the_first_line_of_the_usage_information", "the source" } };
+
 	char buffer[ 1024 ];
 
 	FILE *file_stream   = NULL;
@@ -547,6 +550,85 @@ int sigscan_test_tools_getopt_usage_fprint(
 	 NULL,
 	 sigscan_test_tools_getopt_long_options,
 	 8 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test printing usage with a fixed position argument that is longer than
+	 * the usage line, which is printed on a new line
+	 */
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "sigscan_test_tools_getopt.log" ),
+	               FILE_STREAM_OPEN_WRITE );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	sigscantools_getopt_usage_fprint(
+	 file_stream,
+	 "sigscantest",
+	 NULL,
+	 long_argument_options,
+	 1 );
+
+	result = file_stream_close(
+	          file_stream );
+
+	file_stream = NULL;
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	file_stream = file_stream_open(
+	               _SYSTEM_STRING( "sigscan_test_tools_getopt.log" ),
+	               FILE_STREAM_OPEN_READ );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	read_count = file_stream_read(
+	              file_stream,
+	              buffer,
+	              511 );
+
+	SIGSCAN_TEST_ASSERT_GREATER_THAN_INT(
+	 "read_count",
+	 (int) read_count,
+	 0 );
+
+	buffer[ read_count ] = 0;
+
+	search_result = narrow_string_search_string(
+	                 buffer,
+	                 "long_source_argument",
+	                 read_count );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "search_result",
+	 search_result );
+
+	/* Only spaces are expected between the end of line and the argument
+	 */
+	while( ( search_result > buffer )
+	    && ( search_result[ -1 ] == ' ' ) )
+	{
+		search_result--;
+	}
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "search_result[ -1 ]",
+	 (int) search_result[ -1 ],
+	 (int) '\n' );
 
 	result = file_stream_close(
 	          file_stream );

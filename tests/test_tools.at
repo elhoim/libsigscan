@@ -263,3 +263,80 @@ AT_CHECK(
   [ignore])
 
 AT_CLEANUP
+
+AT_SETUP([sigscan with help option])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_sigscantools_binary sigscan -h],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep 'Usage: sigscan' stdout],
+  [0],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([sigscan with version option])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_sigscantools_binary sigscan -V],
+  [0],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep 'Copyright' stdout],
+  [0],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([sigscan with unsupported option])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_CHECK(
+  [ath_fn_run_sigscantools_binary sigscan -Z],
+  [1],
+  [stdout],
+  [ignore])
+
+AT_CHECK(
+  [grep 'Usage: sigscan' stdout],
+  [0],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([sigscan with invalid config file])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_DATA([sigscan_test.conf],
+[[test_header
+
+]])
+
+AT_CHECK(
+  [ath_fn_run_sigscantools_binary sigscan -c sigscan_test.conf sigscan_test.conf],
+  [1],
+  [ignore],
+  [stderr])
+
+AT_CHECK(
+  [grep 'Unable to read signatures from' stderr],
+  [0],
+  [ignore])
+
+AT_CLEANUP
